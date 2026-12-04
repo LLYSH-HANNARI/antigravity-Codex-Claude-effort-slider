@@ -68,6 +68,7 @@ fn main() {
         let cmd = args.first().map(|s| s.as_str()).unwrap_or("");
         let is_silent = cmd == "hook"
             || cmd == "sidecar"
+            || cmd == "sync-metadata"
             || cmd == "deferred-swap"
             || cmd == "deferred-op"
             || args.iter().any(|a| a == "--background");
@@ -252,6 +253,26 @@ fn run_cli(args: &[String]) -> i32 {
             } else {
                 println!("{{}}");
                 0
+            }
+        }
+        "sync-metadata" => {
+            // 供旧进程自更新替换完新版二进制后拉起调用，以新版二进制内嵌的 sidecar-panel.html / plugin.json 覆盖磁盘
+            let ver = arg_value(args, "--version").unwrap_or_else(|| state::BUNDLED_VERSION.to_string());
+            match patcher::write_plugin_metadata(&ver) {
+                Ok(()) => {
+                    if json_mode {
+                        println!("{}", serde_json::json!({ "ok": true, "version": ver }));
+                    }
+                    0
+                }
+                Err(e) => {
+                    if json_mode {
+                        println!("{}", serde_json::json!({ "ok": false, "error": e }));
+                    } else {
+                        eprintln!("同步插件元数据失败: {e}");
+                    }
+                    1
+                }
             }
         }
         "deferred-op" => {

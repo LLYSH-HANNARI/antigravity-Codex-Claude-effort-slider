@@ -320,6 +320,17 @@ pub fn handle_client_stream(mut stream: TcpStream, cfg: Arc<SidecarConfig>) {
             );
         }
         ("POST", "/api/relaunch") => {
+            // 触发重启时同步清理待生效更新标记，确保即使运行在旧版引导器下重启后也不再残留绿色就绪横幅
+            let mut st = state::load_state();
+            if st.pending_update_version.is_some()
+                || st.pending_update_notes.is_some()
+                || st.pending_loader_upgrade
+            {
+                st.pending_update_version = None;
+                st.pending_update_notes = None;
+                st.pending_loader_upgrade = false;
+                let _ = state::save_state(&st);
+            }
             let req_path = paths::relaunch_request_path();
             if let Some(parent) = req_path.parent() {
                 let _ = fs::create_dir_all(parent);

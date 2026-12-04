@@ -3555,15 +3555,15 @@ test("22. v1.3.1 解法一/二/四：零 Layout GPU 定位、拖动回响节流�
   obs.stop();
 });
 
-await test("23. v1.5.2 单页右键菜单（外观 + 图二更新区 + 底部红色二次确认卸载）与双向热同步", async () => {
-  assert.equal(slider.PLUGIN_VERSION, "1.5.2");
+await test("23. v1.5.3 单页右键菜单（外观 + 图二更新区 + 底部红色二次确认卸载）与双向热同步", async () => {
+  assert.equal(slider.PLUGIN_VERSION, "1.5.3");
   const env = createPerfTestEnv();
   env.win.navigator = { language: "zh-CN", languages: ["zh-CN"] };
   assert.equal(slider.resolveHostBridge(env.win), null, "无桥接环境下应返回 null 静默降级");
 
   // 1. 构造模拟 Desktop 宿主桥接（含双向热同步与卸载回调）
   let hostState = {
-    version: "1.5.2",
+    version: "1.5.3",
     motion: "full",
     ticks: "highlight",
     autoUpdate: true,
@@ -3588,15 +3588,20 @@ await test("23. v1.5.2 单页右键菜单（外观 + 图二更新区 + 底部红
       if (typeof cfg.ticks === "string") hostState.ticks = cfg.ticks;
       if (typeof cfg.autoUpdate === "boolean") hostState.autoUpdate = cfg.autoUpdate;
       if (typeof cfg.mirrorPrefix === "string") hostState.mirrorPrefix = cfg.mirrorPrefix;
+      if (cfg.clearPendingUpdate) {
+        hostState.pendingUpdateVersion = null;
+        hostState.pendingUpdateNotes = null;
+        hostState.pendingLoaderUpgrade = false;
+      }
       return { ...hostState };
     },
     async checkUpdate() {
-      hostState.pendingUpdateVersion = "1.5.2";
+      hostState.pendingUpdateVersion = "1.5.4";
       hostState.lastCheckAt = Math.floor(Date.now() / 1000);
       return {
         ok: true,
         status: "updated",
-        version: "1.5.2",
+        version: "1.5.4",
         state: { ...hostState }
       };
     },
@@ -3643,7 +3648,7 @@ await test("23. v1.5.2 单页右键菜单（外观 + 图二更新区 + 底部红
   assert.ok(panel, "设置面板应当渲染");
   assert.equal(panel.querySelector(".ces-set-tabs"), null, "单页布局不应渲染旧版双 Tab 栏");
   assert.ok(panel.querySelector(".ces-set-logo"), "头部应渲染品牌 SVG 图标");
-  assert.equal(panel.querySelector(".ces-set-ver").textContent, "v1.5.2");
+  assert.equal(panel.querySelector(".ces-set-ver").textContent, "v1.5.3");
 
   const updateSec = panel.querySelector('[data-ces-section="update"]');
   const dangerSec = panel.querySelector('[data-ces-section="danger"]');
@@ -3674,7 +3679,7 @@ await test("23. v1.5.2 单页右键菜单（外观 + 图二更新区 + 底部红
 
   const toastAfterCheck = env.doc.querySelector(".ces-update-toast");
   assert.ok(toastAfterCheck, "检查到新版本后应弹出更新就绪 Toast");
-  assert.ok(toastAfterCheck.querySelector(".ces-update-toast-title").textContent.includes("1.5.2"));
+  assert.ok(toastAfterCheck.querySelector(".ces-update-toast-title").textContent.includes("1.5.4"));
   const restartBtn = toastAfterCheck.querySelectorAll(".ces-update-toast-btn").find((b) => b.classList.contains("is-primary"));
   assert.equal(restartBtn.textContent, "立即重启");
   restartBtn.dispatch("click", {});
@@ -3766,9 +3771,9 @@ await test("23. v1.5.2 单页右键菜单（外观 + 图二更新区 + 底部红
   assert.equal(hostState.motion, "full");
   assert.equal(hostState.ticks, "highlight");
 
-  updateReadyListener({ version: "1.5.2" });
+  updateReadyListener({ version: "1.5.4" });
   const liveToast = env.doc.querySelector(".ces-update-toast");
-  assert.ok(liveToast && liveToast.querySelector(".ces-update-toast-title").textContent.includes("1.5.2"), "收到推送事件后应弹出 Toast");
+  assert.ok(liveToast && liveToast.querySelector(".ces-update-toast-title").textContent.includes("1.5.4"), "收到推送事件后应弹出 Toast");
 
   inst.stop();
   assert.equal(updateReadyListener, null, "stop() 后应注销 onUpdateReady 监听");
@@ -4029,6 +4034,104 @@ await test("25. Antigravity 2.38.0 Orchestrator 二级子菜单图标节点防�
   );
 
   obs.stop();
+});
+
+await test("26. 更新状态防死循环闭环：同版本/旧版本 pendingUpdateVersion 不弹窗且自动自愈清理、Toast 去重", async () => {
+  // 1. SemVer 比较与 hasActionablePendingUpdate 判定
+  assert.equal(slider.isNewerVersion("1.5.4", "1.5.3"), true);
+  assert.equal(slider.isNewerVersion("v2.0.0-beta.1", "1.9.9"), true);
+  assert.equal(slider.isNewerVersion("1.5.3", "1.5.3"), false);
+  assert.equal(slider.isNewerVersion("1.5.2", "1.5.3"), false);
+  assert.equal(slider.hasActionablePendingUpdate({ pendingUpdateVersion: null }, "1.5.3"), false);
+  assert.equal(slider.hasActionablePendingUpdate({ pendingUpdateVersion: "1.5.3", pendingLoaderUpgrade: false }, "1.5.3"), false);
+  assert.equal(slider.hasActionablePendingUpdate({ pendingUpdateVersion: "1.5.2", pendingLoaderUpgrade: false }, "1.5.3"), false);
+  assert.equal(slider.hasActionablePendingUpdate({ pendingUpdateVersion: "1.5.4", pendingLoaderUpgrade: false }, "1.5.3"), true);
+  assert.equal(slider.hasActionablePendingUpdate({ pendingUpdateVersion: "1.5.3", pendingLoaderUpgrade: true }, "1.5.3"), true);
+
+  // 2. 模拟重启后已加载 v1.5.3，但 state.json 仍残留 pendingUpdateVersion: "1.5.3"
+  const env = createPerfTestEnv();
+  env.win.navigator = { language: "zh-CN", languages: ["zh-CN"] };
+  let clearCalls = 0;
+  let updateReadyCb = null;
+  const hostState = {
+    version: "1.5.3",
+    motion: "full",
+    ticks: "highlight",
+    autoUpdate: true,
+    checkIntervalHours: 12,
+    mirrorPrefix: "",
+    lastCheckAt: Math.floor(Date.now() / 1000),
+    pendingUpdateVersion: "1.5.3",
+    pendingUpdateNotes: "v1.5.3",
+    pendingLoaderUpgrade: false
+  };
+  const bridge = {
+    platform: "desktop",
+    async getState() {
+      return { ...hostState };
+    },
+    async saveConfig(cfg) {
+      if (cfg && cfg.clearPendingUpdate) {
+        clearCalls += 1;
+        hostState.pendingUpdateVersion = null;
+        hostState.pendingUpdateNotes = null;
+        hostState.pendingLoaderUpgrade = false;
+      }
+      return { ...hostState };
+    },
+    async checkUpdate() {
+      hostState.pendingUpdateVersion = "1.5.4";
+      const res = { ok: true, status: "updated", version: "1.5.4", state: { ...hostState } };
+      // 模拟 Desktop 主进程在 IPC 返回前先推送 onUpdateReady，验证不产生双份 Toast
+      if (updateReadyCb) updateReadyCb(res);
+      return res;
+    },
+    async relaunch() { return true; },
+    onUpdateReady(cb) {
+      updateReadyCb = cb;
+      return () => { if (updateReadyCb === cb) updateReadyCb = null; };
+    }
+  };
+  env.win.__agCodexSliderBridge = bridge;
+
+  const inst = slider.installCodexEffortSlider({ document: env.doc, window: env.win });
+  await Promise.resolve();
+  await Promise.resolve();
+
+  assert.equal(env.doc.querySelector(".ces-update-toast"), null, "已重启运行 v1.5.3 时，残留同版本 pendingUpdateVersion 不得弹出 Toast");
+  assert.equal(clearCalls, 1, "检测到残留同版本 pendingUpdateVersion 时应自动调用 saveConfig({ clearPendingUpdate: true }) 清理");
+  assert.equal(hostState.pendingUpdateVersion, null);
+
+  // 即使收到主进程误推的同版本事件也不得弹窗
+  updateReadyCb({ version: "1.5.3", loaderUpgraded: false });
+  assert.equal(env.doc.querySelector(".ces-update-toast"), null, "同版本且无 loaderUpgraded 的推送事件不得弹窗");
+
+  // 3. 右键设置面板面对残留同版本也不应显示绿色横幅，且手动检查命中真新版 1.5.4 时仅存在单份托管 Toast
+  hostState.pendingUpdateVersion = "1.5.3";
+  const closePanel = slider.openSettingsPanel({
+    document: env.doc,
+    window: env.win,
+    bridge,
+    x: 20,
+    y: 20
+  });
+  await Promise.resolve();
+  await Promise.resolve();
+  const pendingBanner = env.doc.querySelector('[data-ces-part="pending-banner"]');
+  assert.equal(pendingBanner.classList.contains("is-visible"), false, "右键面板面对已生效同版本残留不得显示待重启横幅");
+  assert.equal(clearCalls, 2, "右键面板也应顺手清理残留 pendingUpdateVersion");
+
+  const checkBtn = env.doc.querySelectorAll(".ces-set-primary-btn").find((b) => b.textContent === "检查更新");
+  checkBtn.dispatch("click", {});
+  await Promise.resolve();
+  await Promise.resolve();
+
+  assert.equal(env.doc.querySelectorAll(".ces-update-toast").length, 1, "主进程推送与手动检查回调应去重为单份 Toast");
+  assert.equal(pendingBanner.classList.contains("is-visible"), true, "命中真新版 1.5.4 时应显示待重启横幅");
+
+  closePanel();
+  inst.stop();
+  assert.equal(env.doc.querySelector(".ces-update-toast"), null, "托管 Toast 在 inst.stop() 后应彻底清理");
 });
 
 console.log(`All ${passedCount} test suites passed!`);

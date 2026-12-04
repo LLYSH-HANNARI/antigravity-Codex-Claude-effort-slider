@@ -696,3 +696,78 @@ fn test_ide_dynamic_namespace_and_content_based_entry_resolution() {
     env::remove_var("AG_SLIDER_IDE_CACHED_DATA");
     let _ = fs::remove_dir_all(&tmp);
 }
+
+#[test]
+fn test_pending_update_cleanup_in_loader_sidecar_and_post_update_handoff() {
+    use std::io::{Read, Write};
+    use std::net::{TcpListener, TcpStream};
+    use std::sync::Arc;
+    use std::thread;
+
+    let _guard = ENV_LOCK.lock().unwrap();
+
+    // 1. Desktop & IDE Loader v4 补丁均应包含 clearPendingUpdate 与启动/重启清理闭环
+    let desktop_main = loader::build_desktop_main_patch(Path::new("C:/tmp/plugin"), "console.log(1);");
+    assert_eq!(loader::parse_loader_version(&desktop_main), Some(4));
+    assert!(desktop_main.contains("cfg.clearPendingUpdate"));
+    assert!(desktop_main.contains("clearPendingUpdateStateSafe()"));
+
+    let ide_ext = loader::apply_ide_extension_patch(
+        "var Jx={};Jx.BaseVsCodeWebviewDelegate=class{renderIframe(a,b,c){}};\n}.call(Object.assign(Object.create(globalThis), {}));",
+        Path::new("C:/tmp/plugin"),
+        "console.log(1);",
+    )
+    .unwrap();
+    assert_eq!(loader::parse_loader_version(&ide_ext), Some(4));
+    assert!(ide_ext.contains("cfg.clearPendingUpdate"));
+    assert!(ide_ext.contains("clearPendingUpdateStateSafe()"));
+
+    // 2. Sidecar POST /api/relaunch 应同步清理 state.json 中残留的待生效更新标记并写入重启信号
+    let tmp = make_temp_dir("pending-cleanup");
+    let plugin_dir = tmp.join("plugin-root");
+    env::set_var("AG_SLIDER_PLUGIN_ROOT", &plugin_dir);
+
+    let mut st = state::PluginState::default();
+    st.version = "1.5.3".to_string();
+    st.pending_update_version = Some("1.5.3".to_string());
+    st.pending_update_notes = Some("v1.5.3".to_string());
+    st.pending_loader_upgrade = true;
+    state::save_state(&st).unwrap();
+
+    let listener = TcpListener::bind(("127.0.0.1", 0)).unwrap();
+    let port = listener.local_addr().unwrap().port();
+    let cfg = Arc::new(crate::sidecar::SidecarConfig {
+        token: Some("tok-relaunch".to_string()),
+    });
+    let server_thread = thread::spawn(move || {
+        if let Ok((stream, _)) = listener.accept() {
+            crate::sidecar::handle_client_stream(stream, cfg);
+        }
+    });
+
+    let mut s = TcpStream::connect(("127.0.0.1", port)).unwrap();
+    s.write_all(
+        b"POST /api/relaunch HTTP/1.1\r\nHost: localhost\r\nX-Sidecar-Token: tok-relaunch\r\nContent-Length: 2\r\n\r\n{}",
+    )
+    .unwrap();
+    s.flush().unwrap();
+    let mut resp = String::new();
+    let _ = s.read_to_string(&mut resp);
+    let _ = server_thread.join();
+
+    assert!(resp.starts_with("HTTP/1.1 200"));
+    assert!(paths::relaunch_request_path().exists(), "应写入 .relaunch-request 重启信号");
+    let after = state::load_state();
+    assert_eq!(after.pending_update_version, None, "触发重启后应清空 pending_update_version");
+    assert_eq!(after.pending_update_notes, None, "触发重启后应清空 pending_update_notes");
+    assert!(!after.pending_loader_upgrade, "触发重启后应复位 pending_loader_upgrade");
+
+    // 3. 新二进制接力接口在目标不存在时应平滑返回 None 以便回退本进程逻辑
+    assert_eq!(
+        updater::run_new_binary_post_update(&tmp.join("nonexistent-bin.exe"), "1.5.3", false),
+        None
+    );
+
+    env::remove_var("AG_SLIDER_PLUGIN_ROOT");
+    let _ = fs::remove_dir_all(&tmp);
+}

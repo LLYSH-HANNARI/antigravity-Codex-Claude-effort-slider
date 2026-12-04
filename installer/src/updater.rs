@@ -8,7 +8,14 @@ use std::env;
 use std::fs;
 use std::io::Read;
 use std::path::Path;
+use std::process::{Command, Stdio};
 use std::time::Duration;
+
+#[cfg(windows)]
+use std::os::windows::process::CommandExt;
+
+#[cfg(windows)]
+const CREATE_NO_WINDOW: u32 = 0x0800_0000;
 
 use crate::patcher;
 use crate::paths;
@@ -342,6 +349,7 @@ pub fn check_and_apply_update(force: bool, background: bool) -> UpdateResult {
     }
 
     // 2. 若平台二进制存在且哈希不一致，则同步升级本地原生引擎
+    let mut binary_replaced = false;
     let plat_key = current_platform_key();
     if let Some(bin_asset) = manifest.files.binaries.get(plat_key) {
         let installed_bin = paths::installed_binary_path();
@@ -363,6 +371,7 @@ pub fn check_and_apply_update(force: bool, background: bool) -> UpdateResult {
                             message: e,
                         };
                     }
+                    binary_replaced = true;
                 }
                 Ok(_) => {
                     return UpdateResult {
@@ -388,7 +397,7 @@ pub fn check_and_apply_update(force: bool, background: bool) -> UpdateResult {
         }
     }
 
-    // 3. 原子落盘最新 client.js 与元数据
+    // 3. 原子落盘最新 client.js
     if let Err(e) = patcher::atomic_write_bytes(&paths::client_js_path(), &client_bytes) {
         return UpdateResult {
             ok: false,
@@ -399,14 +408,44 @@ pub fn check_and_apply_update(force: bool, background: bool) -> UpdateResult {
             message: e,
         };
     }
-    let _ = patcher::write_plugin_metadata(&manifest.version);
 
-    // 4. 若协议版本提升则升级本地引导器
+    // 4. 刷新插件元数据与按需升级本地引导器：
+    //    若第 2 步替换了新二进制，优先拉起新落盘二进制执行 `repair --json` 或 `sync-metadata --json`，
+    //    避免当前仍在运行的旧进程把旧版内嵌 sidecar-panel.html / 旧版 Loader 覆盖写回磁盘；失败时平滑回退本进程逻辑。
+    let need_loader_upgrade =
+        manifest.min_loader_version > st.loader_version || st.loader_version < LOADER_VERSION;
     let mut loader_upgraded = false;
-    if manifest.min_loader_version > st.loader_version || st.loader_version < LOADER_VERSION {
-        let repair_res = patcher::repair_loaders_only(None);
-        loader_upgraded = !repair_res.deferred_targets.is_empty() || repair_res.ok;
-        st.pending_loader_upgrade = !repair_res.deferred_targets.is_empty();
+    let mut delegated_to_new_bin = false;
+
+    if binary_replaced {
+        if let Some((ok, deferred_non_empty)) = run_new_binary_post_update(
+            &paths::installed_binary_path(),
+            &manifest.version,
+            need_loader_upgrade,
+        ) {
+            delegated_to_new_bin = true;
+            if need_loader_upgrade {
+                loader_upgraded = deferred_non_empty || ok;
+                st.pending_loader_upgrade = deferred_non_empty;
+                if ok {
+                    // 新二进制 repair 已在磁盘更新最新 loader_version，同步读回防止下方 save_state 覆盖退回旧值
+                    let refreshed = state::load_state();
+                    st.loader_version = refreshed.loader_version.max(manifest.min_loader_version);
+                }
+            }
+        }
+    }
+
+    if !delegated_to_new_bin {
+        let _ = patcher::write_plugin_metadata(&manifest.version);
+        if need_loader_upgrade {
+            let repair_res = patcher::repair_loaders_only(None);
+            loader_upgraded = !repair_res.deferred_targets.is_empty() || repair_res.ok;
+            st.pending_loader_upgrade = !repair_res.deferred_targets.is_empty();
+            if repair_res.ok {
+                st.loader_version = LOADER_VERSION;
+            }
+        }
     }
 
     st.version = manifest.version.clone();
@@ -426,6 +465,42 @@ pub fn check_and_apply_update(force: bool, background: bool) -> UpdateResult {
         loader_upgraded,
         message: format!("已更新至 v{}，重启 Antigravity 生效", manifest.version),
     }
+}
+
+/// 拉起刚刚落盘的新版本二进制执行元数据刷新或引导器升级。
+/// 返回 `Some((ok, has_deferred_targets))` 表示新二进制成功接力；返回 `None` 表示不可用，由上层回退本进程逻辑。
+pub fn run_new_binary_post_update(
+    new_bin: &Path,
+    version: &str,
+    need_loader_upgrade: bool,
+) -> Option<(bool, bool)> {
+    if !new_bin.is_file() {
+        return None;
+    }
+    let mut cmd = Command::new(new_bin);
+    if need_loader_upgrade {
+        cmd.args(["repair", "--json"]);
+    } else {
+        cmd.args(["sync-metadata", "--version", version, "--json"]);
+    }
+    cmd.stdin(Stdio::null())
+        .stdout(Stdio::piped())
+        .stderr(Stdio::null());
+    #[cfg(windows)]
+    {
+        cmd.creation_flags(CREATE_NO_WINDOW);
+    }
+
+    let output = cmd.output().ok()?;
+    let stdout_str = String::from_utf8_lossy(&output.stdout);
+    let parsed: serde_json::Value = serde_json::from_str(stdout_str.trim()).ok()?;
+    let ok = parsed.get("ok").and_then(|v| v.as_bool()).unwrap_or(output.status.success());
+    let deferred_non_empty = parsed
+        .get("deferredTargets")
+        .and_then(|v| v.as_array())
+        .map(|arr| !arr.is_empty())
+        .unwrap_or(false);
+    Some((ok, deferred_non_empty))
 }
 
 /// 安全替换运行中的自身二进制（Windows 先 rename 为 `.old` 后再写新文件）

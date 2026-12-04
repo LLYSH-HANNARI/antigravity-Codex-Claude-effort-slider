@@ -350,6 +350,11 @@ pub fn build_desktop_main_patch(plugin_root: &Path, fallback_client_js: &str) ->
           if (typeof cfg.mirrorPrefix === 'string') {{
             rawObj.mirrorPrefix = cfg.mirrorPrefix.trim();
           }}
+          if (cfg.clearPendingUpdate) {{
+            rawObj.pendingUpdateVersion = null;
+            rawObj.pendingUpdateNotes = null;
+            rawObj.pendingLoaderUpgrade = false;
+          }}
         }}
         const nextText = JSON.stringify(rawObj, null, 2) + '\n';
         const tmpPath = statePath + '.tmp';
@@ -366,6 +371,16 @@ pub fn build_desktop_main_patch(plugin_root: &Path, fallback_client_js: &str) ->
       const nextState = readStateSafe();
       broadcastStateChanged(nextState);
       return nextState;
+    }}
+
+    function clearPendingUpdateStateSafe() {{
+      try {{
+        const cur = readStateSafe();
+        if (!cur.pendingUpdateVersion && !cur.pendingUpdateNotes && !cur.pendingLoaderUpgrade) {{
+          return;
+        }}
+        writeStatePatchSafe({{ clearPendingUpdate: true }});
+      }} catch {{}}
     }}
 
     function runEngine(args) {{
@@ -408,6 +423,8 @@ pub fn build_desktop_main_patch(plugin_root: &Path, fallback_client_js: &str) ->
 
     function triggerRelaunch() {{
       try {{
+        // 触发重启前先清理待生效更新标记，防止重启加载新版后重复弹出更新就绪提示
+        clearPendingUpdateStateSafe();
         const resourcesDir = process.resourcesPath || '';
         const asarPath = resourcesDir ? path.join(resourcesDir, 'app.asar') : '';
         const stagedPath = asarPath ? asarPath + '.codex-staged' : '';
@@ -477,6 +494,14 @@ pub fn build_desktop_main_patch(plugin_root: &Path, fallback_client_js: &str) ->
     if (app && typeof app.whenReady === 'function') {{
       app.whenReady().then(() => {{
         const rootDir = getPluginRoot();
+        // 冷启动/手动重启时若无待退出替换的 staged 包，说明磁盘最新 client.js 已生效，自动清空残留待重启标记
+        try {{
+          const bootResourcesDir = process.resourcesPath || '';
+          const bootStagedPath = bootResourcesDir ? path.join(bootResourcesDir, 'app.asar.codex-staged') : '';
+          if (!bootStagedPath || !fs.existsSync(bootStagedPath)) {{
+            clearPendingUpdateStateSafe();
+          }}
+        }} catch {{}}
         let watchDebounce = null;
         const checkSignalsAndState = () => {{
           try {{
@@ -778,6 +803,11 @@ pub fn build_ide_extension_patch(
           if (typeof cfg.mirrorPrefix === 'string') {{
             rawObj.mirrorPrefix = cfg.mirrorPrefix.trim();
           }}
+          if (cfg.clearPendingUpdate) {{
+            rawObj.pendingUpdateVersion = null;
+            rawObj.pendingUpdateNotes = null;
+            rawObj.pendingLoaderUpgrade = false;
+          }}
         }}
         const nextText = JSON.stringify(rawObj, null, 2) + '\n';
         const tmpPath = statePath + '.tmp';
@@ -794,6 +824,16 @@ pub fn build_ide_extension_patch(
       const nextState = readStateSafe();
       pushIdeStateChanged(nextState);
       return nextState;
+    }}
+
+    function clearPendingUpdateStateSafe() {{
+      try {{
+        const cur = readStateSafe();
+        if (!cur.pendingUpdateVersion && !cur.pendingUpdateNotes && !cur.pendingLoaderUpgrade) {{
+          return;
+        }}
+        writeStatePatchSafe({{ clearPendingUpdate: true }});
+      }} catch {{}}
     }}
 
     function runEngine(args) {{
@@ -828,6 +868,7 @@ pub fn build_ide_extension_patch(
             )
             .then((choice) => {{
               if (choice === '立即重载' && vscodeMod.commands) {{
+                clearPendingUpdateStateSafe();
                 vscodeMod.commands.executeCommand('workbench.action.reloadWindow');
               }}
             }});
@@ -943,6 +984,7 @@ pub fn build_ide_extension_patch(
             }}
 
             if (reqUrl === '/__ag_codex_slider/reload' && req.method === 'POST') {{
+              clearPendingUpdateStateSafe();
               try {{
                 const vscodeMod = require('vscode');
                 if (vscodeMod && vscodeMod.commands) {{
@@ -1085,6 +1127,9 @@ pub fn build_ide_extension_patch(
     }} else {{
       console.warn('[CodexSlider] {ns}.BaseVsCodeWebviewDelegate not found in extension scope.');
     }}
+
+    // IDE 扩展主机冷启动/重载完成后，新打开的 Webview 会直接读取磁盘最新 client.js，清理残留待重启标记
+    clearPendingUpdateStateSafe();
 
     setTimeout(async () => {{
       const st = readStateSafe();
