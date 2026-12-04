@@ -3555,15 +3555,15 @@ test("22. v1.3.1 解法一/二/四：零 Layout GPU 定位、拖动回响节流�
   obs.stop();
 });
 
-await test("23. v1.5.1 单页右键菜单（外观 + 图二更新区 + 底部红色二次确认卸载）与双向热同步", async () => {
-  assert.equal(slider.PLUGIN_VERSION, "1.5.1");
+await test("23. v1.5.2 单页右键菜单（外观 + 图二更新区 + 底部红色二次确认卸载）与双向热同步", async () => {
+  assert.equal(slider.PLUGIN_VERSION, "1.5.2");
   const env = createPerfTestEnv();
   env.win.navigator = { language: "zh-CN", languages: ["zh-CN"] };
   assert.equal(slider.resolveHostBridge(env.win), null, "无桥接环境下应返回 null 静默降级");
 
   // 1. 构造模拟 Desktop 宿主桥接（含双向热同步与卸载回调）
   let hostState = {
-    version: "1.5.1",
+    version: "1.5.2",
     motion: "full",
     ticks: "highlight",
     autoUpdate: true,
@@ -3643,7 +3643,7 @@ await test("23. v1.5.1 单页右键菜单（外观 + 图二更新区 + 底部红
   assert.ok(panel, "设置面板应当渲染");
   assert.equal(panel.querySelector(".ces-set-tabs"), null, "单页布局不应渲染旧版双 Tab 栏");
   assert.ok(panel.querySelector(".ces-set-logo"), "头部应渲染品牌 SVG 图标");
-  assert.equal(panel.querySelector(".ces-set-ver").textContent, "v1.5.1");
+  assert.equal(panel.querySelector(".ces-set-ver").textContent, "v1.5.2");
 
   const updateSec = panel.querySelector('[data-ces-section="update"]');
   const dangerSec = panel.querySelector('[data-ces-section="danger"]');
@@ -3818,7 +3818,7 @@ await test("24. 7 语自动多语言识别、词典完整性与非支持语言�
       window: env.win,
       bridge: {
         platform: "desktop",
-        async getState() { return { version: "1.5.1", autoUpdate: true, mirrorPrefix: "" }; }
+        async getState() { return { version: "1.5.2", autoUpdate: true, mirrorPrefix: "" }; }
       },
       x: 20,
       y: 20
@@ -3843,7 +3843,7 @@ await test("24. 7 语自动多语言识别、词典完整性与非支持语言�
     const closeToast = slider.showUpdateReadyToast({
       document: env.doc,
       window: env.win,
-      version: "1.5.1",
+      version: "1.5.2",
       platform: "desktop"
     });
     const toast = env.doc.querySelector(".ces-update-toast");
@@ -3853,6 +3853,182 @@ await test("24. 7 语自动多语言识别、词典完整性与非支持语言�
     );
     closeToast();
   }
+});
+
+await test("25. Antigravity 2.38.0 Orchestrator 二级子菜单图标节点防护与 orchestratorPick.model === 'default' 兼容", () => {
+  const env = createPerfTestEnv({ withMO: true, withRO: true });
+
+  // 1. 模拟 2.38.0 带真实 <img> 图标的 orchestrator-picker-row（qV -> rlc 结构）
+  function make238Row(base, effortText, iconMode, effortClass = "shrink-0 opacity-70") {
+    const row = env.makeNode("div");
+    row.setAttribute("role", "menuitem");
+    row.setAttribute("data-testid", "orchestrator-picker-row");
+    row.setAttribute("data-model-base", base);
+    const leftWrap = env.makeNode("span");
+    leftWrap.className = "flex items-center gap-1.5 min-w-0 flex-1 truncate";
+
+    if (iconMode === "img") {
+      const img = env.makeNode("img");
+      img.setAttribute("data-icon", "");
+      img.setAttribute("data-testid", "model-selector-icon");
+      img.setAttribute("aria-hidden", "true");
+      leftWrap.appendChild(img);
+    } else if (iconMode === "placeholder") {
+      const slot = env.makeNode("span");
+      slot.setAttribute("data-icon", "");
+      slot.setAttribute("aria-hidden", "true");
+      slot.className = "inline-block shrink-0";
+      leftWrap.appendChild(slot);
+    }
+
+    const nameSpan = env.makeNode("span");
+    nameSpan.className = "truncate text-left";
+    nameSpan.textContent = base;
+    leftWrap.appendChild(nameSpan);
+
+    let effortSpan = null;
+    if (effortText !== null) {
+      effortSpan = env.makeNode("span");
+      effortSpan.className = effortClass;
+      effortSpan.textContent = effortText;
+      leftWrap.appendChild(effortSpan);
+    }
+
+    row.appendChild(leftWrap);
+    return { row, leftWrap, nameSpan, effortSpan };
+  }
+
+  // 1a. <img> 图标行：必须命中第 3 个子节点（effortSpan），绝不可命中模型名
+  const imgRow = make238Row("Gemini 4 Neon", "High", "img");
+  const hitImg = slider.findOrchestratorPickerEffortSpan(imgRow.row, "Gemini 4 Neon");
+  assert.equal(hitImg, imgRow.effortSpan, "2.38.0 带 <img> 图标行应精准命中右侧档位 span");
+  assert.equal(hitImg.getAttribute("data-ces-part"), "orch-picker-effort", "命中后应打上 data-ces-part 标记");
+  assert.equal(imgRow.nameSpan.textContent, "Gemini 4 Neon");
+
+  // 1b. <span data-icon> 对齐占位行（reserveSlot=true）：同样跳过图标占位并命中档位 span
+  const slotRow = make238Row("Gemini 4 Carbon", "Medium", "placeholder");
+  const hitSlot = slider.findOrchestratorPickerEffortSpan(slotRow.row, "Gemini 4 Carbon");
+  assert.equal(hitSlot, slotRow.effortSpan, "2.38.0 带 <span data-icon> 占位行应精准命中右侧档位 span");
+
+  // 1c. 未来样式类名变更（移除 opacity-70）：兜底顺序排除图标与模型名后仍应命中档位 span
+  const renamedClassRow = make238Row("Claude Opus 5.5", "Medium", "img", "shrink-0 text-muted-foreground");
+  const hitRenamed = slider.findOrchestratorPickerEffortSpan(renamedClassRow.row, "Claude Opus 5.5");
+  assert.equal(hitRenamed, renamedClassRow.effortSpan, "移除 opacity-70 类名时兜底仍应跳过图标与模型名命中档位 span");
+
+  // 1d. 防误写保护：仅有图标 + 模型名、无档位节点的行必须返回 null，严禁覆写模型名
+  const noEffortRow = make238Row("Gemini 4 Hydrogen", null, "placeholder");
+  assert.equal(
+    slider.findOrchestratorPickerEffortSpan(noEffortRow.row, "Gemini 4 Hydrogen"),
+    null,
+    "缺少档位节点时应返回 null，绝不能把模型名当成档位节点"
+  );
+
+  // 2. 完整渲染联调：在 2.38.0 带图标二级子菜单下同步装扮并切档，验证模型名完整保留、仅档位着色更新
+  const neonPlanners = [
+    { label: "Gemini 4 Neon (Low)", modelId: "gemini-4-neon-low", value: 1450 },
+    { label: "Gemini 4 Neon (Medium)", modelId: "gemini-4-neon-medium", value: 1451 },
+    { label: "Gemini 4 Neon (High)", modelId: "gemini-4-neon-high", value: 1452 }
+  ];
+  const carbonPlanners = [
+    { label: "Gemini 4 Carbon (Low)", modelId: "gemini-4-carbon-low", value: 1460 },
+    { label: "Gemini 4 Carbon (Medium)", modelId: "gemini-4-carbon-medium", value: 1461 },
+    { label: "Gemini 4 Carbon (High)", modelId: "gemini-4-carbon-high", value: 1462 }
+  ];
+  const claudePlanners = [
+    { label: "Claude Opus 5.5 (Low)", modelId: "claude-opus-5-5-low", value: 1470 },
+    { label: "Claude Opus 5.5 (Medium)", modelId: "claude-opus-5-5-medium", value: 1471 },
+    { label: "Claude Opus 5.5 (High)", modelId: "claude-opus-5-5-high", value: 1472 }
+  ];
+  const orchOpt = { label: "Orchestrator", modelId: "gemini-pro-orchestrator", value: 1600 };
+  const orchestratorPlanners = [...neonPlanners, ...carbonPlanners, ...claudePlanners];
+  const orchestratorPlannerIndex = new Map([
+    ["gemini-4-neon", new Map([["low", neonPlanners[0]], ["medium", neonPlanners[1]], ["high", neonPlanners[2]]])],
+    ["gemini-4-carbon", new Map([["low", carbonPlanners[0]], ["medium", carbonPlanners[1]], ["high", carbonPlanners[2]]])],
+    ["claude-opus-5-5", new Map([["low", claudePlanners[0]], ["medium", claudePlanners[1]], ["high", claudePlanners[2]]])]
+  ]);
+
+  let orchModelVal = 1452; // Gemini 4 Neon (High)
+  const orchestratorPick = {
+    get model() { return orchModelVal; },
+    select(v) { orchModelVal = v; }
+  };
+  const providerFiber = {
+    memoizedProps: {
+      value: {
+        effortIndex: new Map(),
+        modelOptions: [orchOpt, ...orchestratorPlanners],
+        selectedModel: orchOpt,
+        groups: [],
+        orchestratorPlanners,
+        orchestratorPlannerIndex,
+        orchestratorDefaultPlanner: neonPlanners[2],
+        orchestratorPick
+      }
+    },
+    return: {
+      memoizedProps: {
+        open: true,
+        setIsOpen() {},
+        setSelectedModel() {},
+        modelOptions: [orchOpt, ...orchestratorPlanners],
+        selectedModel: orchOpt,
+        orchestratorPick
+      },
+      return: null
+    }
+  };
+
+  const popup = env.makeNode("div");
+  popup.setAttribute("role", "menu");
+  const panel = env.makeNode("div");
+  panel.setAttribute("data-testid", "model-selector-panel");
+  panel.__reactFiber$238 = providerFiber;
+  const listWrap = env.makeNode("div");
+  const orchMainRow = env.makeNode("div");
+  orchMainRow.setAttribute("role", "menuitem");
+  orchMainRow.setAttribute("data-testid", "model-selector-orchestrator");
+  const orchModelSpan = env.makeNode("span");
+  orchModelSpan.setAttribute("data-testid", "model-selector-orchestrator-model");
+  orchModelSpan.textContent = "Gemini 4 Neon High";
+  orchMainRow.appendChild(orchModelSpan);
+  listWrap.appendChild(orchMainRow);
+  panel.appendChild(listWrap);
+  popup.appendChild(panel);
+  env.body.appendChild(popup);
+
+  const orchSubmenu = env.makeNode("div");
+  orchSubmenu.setAttribute("role", "menu");
+  const rNeon = make238Row("Gemini 4 Neon", "High", "img");
+  const rCarbon = make238Row("Gemini 4 Carbon", "Medium", "placeholder");
+  const rClaude = make238Row("Claude Opus 5.5", "Medium", "img");
+  orchSubmenu.appendChild(rNeon.row);
+  orchSubmenu.appendChild(rCarbon.row);
+  orchSubmenu.appendChild(rClaude.row);
+  env.body.appendChild(orchSubmenu);
+
+  const obs = slider.installAntigravityObserver({ document: env.doc, window: env.win });
+  assert.equal(rNeon.nameSpan.textContent, "Gemini 4 Neon", "同步后 Gemini 4 Neon 模型名不得被覆写为 High");
+  assert.equal(rNeon.effortSpan.textContent, "High", "同步后 Gemini 4 Neon 档位应保留为 High");
+  assert.ok(rNeon.effortSpan.style.color, "档位 span 应获得主题着色");
+  assert.equal(rNeon.nameSpan.style.color, "", "模型名 span 不得被错误着色");
+  assert.equal(rCarbon.nameSpan.textContent, "Gemini 4 Carbon", "带占位 span[data-icon] 的模型名不得被覆写");
+  assert.equal(rCarbon.effortSpan.textContent, "Medium");
+  assert.equal(rClaude.nameSpan.textContent, "Claude Opus 5.5", "Claude 模型名不得被覆写为 Medium");
+  assert.equal(rClaude.effortSpan.textContent, "Medium");
+
+  // 3. 2.38.0 orchestratorPick.model === "default" 兼容：即使 DOM 残留旧 data-ces-planner-base，也应直接回落到 orchestratorDefaultPlanner
+  orchModelSpan.setAttribute("data-ces-planner-base", "Claude Opus 5.5");
+  orchModelSpan.setAttribute("data-ces-planner-effort", "low");
+  orchModelVal = "default";
+  const liveCtx = slider.readAntigravityFiberContext(panel);
+  const resolvedDefault = slider.resolveCurrentOrchestratorPlanner(liveCtx, env.doc);
+  assert.equal(
+    resolvedDefault.value,
+    neonPlanners[2].value,
+    "orchestratorPick.model === 'default' 时应直接回落至 orchestratorDefaultPlanner，不受残留 DOM 属性干扰"
+  );
+
+  obs.stop();
 });
 
 console.log(`All ${passedCount} test suites passed!`);
