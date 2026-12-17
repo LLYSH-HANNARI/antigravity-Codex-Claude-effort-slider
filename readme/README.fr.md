@@ -10,7 +10,7 @@
   <b>Français</b>
 </p>
 
-[![Version](https://img.shields.io/badge/version-1.4.0-blue.svg)](../package.json)
+[![Version](https://img.shields.io/badge/version-1.5.3-blue.svg)](../package.json)
 [![License](https://img.shields.io/badge/license-MIT-green.svg)](../LICENSE)
 [![Tests](https://img.shields.io/badge/tests-23%20passed-success.svg)](../test/client.test.mjs)
 [![Platform](https://img.shields.io/badge/platform-Antigravity%20Desktop%20%7C%20Antigravity%20IDE-purple.svg)](https://antigravity.google/)
@@ -53,15 +53,15 @@ Publié par Neon le 18/11/2026 :
 ## Installation rapide et utilisation
 
 > [!NOTE]
-> ### Hébergement natif du plugin & Architecture auto-réparatrice à double voie
-> - **Versions vérifiées et prises en charge** : Antigravity Desktop **2.36.0** (compatible 2.32.1), Antigravity IDE **2.9.0**.
-> - **Installez une fois, mise à jour automatique** : Le cœur du plugin est hébergé dans le répertoire natif des plugins, tandis que Desktop et IDE ne reçoivent qu'un léger **chargeur dynamique externe**. Au démarrage, le client vérifie silencieusement GitHub Releases toutes les 12 heures, valide le SHA-256, écrit la mise à jour sur le disque automatiquement et propose un redémarrage/rechargement en un clic via les **notifications natives d'Antigravity** (sans recompiler `app.asar`).
-> - **Auto-réparation après mise à jour officielle** : Protégé contre l'écrasement par les mises à jour automatiques d'Antigravity. Si une mise à jour efface le chargeur d'amorçage, le hook intégré réinjecte automatiquement le patch en arrière-plan au début d'une nouvelle conversation et propose un redémarrage pour restaurer l'extension.
-> - **Paramètres contrôlables** : Faites un clic droit sur la zone du curseur pour ouvrir le panneau des paramètres, activer/désactiver la « Vérification automatique », configurer un « Préfixe de miroir » (ex. `https://gh-proxy.com/`) ou cliquer sur « Vérifier les mises à jour maintenant ».
+> ### Hébergement natif du plugin
+> - **Versions vérifiées** : Antigravity Desktop **2.41.1**, rétrocompatible depuis 2.32.1+ ; Antigravity IDE **2.9.0**.
+> - **Installé une fois, mis à jour tout seul** : Le plugin vit dans le dossier natif des plugins, tandis que Desktop et IDE ne reçoivent qu'un léger **chargeur dynamique externe**. Au démarrage, le client vérifie discrètement GitHub Releases toutes les 12 heures, contrôle le SHA-256, enregistre la mise à jour et propose un redémarrage en un clic via les **notifications natives d'Antigravity**, sans recompiler `app.asar`.
+> - **Réparation automatique après mise à jour officielle** : Résiste aux mises à jour d'Antigravity. Si une mise à jour efface le chargeur, le hook intégré réinjecte automatiquement le patch en arrière-plan au début d'une nouvelle conversation et propose de redémarrer.
+> - **Réglages accessibles** : Faites un clic droit sur le curseur pour ouvrir les paramètres, activer ou couper la vérification automatique, indiquer un préfixe miroir comme `https://gh-proxy.com/` ou vérifier les mises à jour immédiatement.
 
-### Méthode 1 : Installation en ligne en une ligne (recommandée · sans cloner le dépôt)
+### Méthode 1 : Installation en ligne en une commande · Recommandée
 
-**Windows (PowerShell) :**
+**Windows PowerShell :**
 ```powershell
 irm https://github.com/LLYSH-HANNARI/antigravity-Codex-Claude-effort-slider/releases/latest/download/install.ps1 | iex
 ```
@@ -75,95 +75,88 @@ $env:AG_SLIDER_MIRROR="https://gh-proxy.com/"; irm https://gh-proxy.com/https://
 curl -fsSL https://github.com/LLYSH-HANNARI/antigravity-Codex-Claude-effort-slider/releases/latest/download/install.sh | sh
 ```
 
-### Méthode 2 : Installateur graphique Windows autonome (`.exe` · zéro dépendance Node.js)
-Téléchargez **`ag-effort-slider-windows-x86_64.exe`** depuis [GitHub Releases](https://github.com/LLYSH-HANNARI/antigravity-Codex-Claude-effort-slider/releases/latest) et double-cliquez pour ouvrir le panneau de gestion en chinois (installation/réparation en un clic, vérification des mises à jour, désinstallation complète).
-> **Astuce** : Cet exécutable `.exe` open-source compilé de manière indépendante ne possède pas de certificat de signature de code commercial ; si Windows SmartScreen s'affiche au premier lancement, cliquez sur « Informations complémentaires → Exécuter quand même ».
+### Méthode 2 : Installateur graphique Windows autonome
+Téléchargez **`ag-effort-slider-windows-x86_64.exe`** depuis [GitHub Releases](https://github.com/LLYSH-HANNARI/antigravity-Codex-Claude-effort-slider/releases/latest) et double-cliquez pour ouvrir le panneau de gestion en chinois : installation, réparation, recherche de mises à jour et désinstallation complète en un clic.
+> **Astuce** : Cet exécutable `.exe` open-source n'a pas de certificat de signature commercial. Si Windows SmartScreen s'affiche au premier lancement, cliquez sur « Informations complémentaires → Exécuter quand même ».
 
-### Méthode 3 : Archive hors ligne compacte ou installation par double-clic depuis les sources
-Téléchargez et extrayez **`antigravity-effort-slider-windows-x64.zip`** depuis Releases (ou clonez ce dépôt), puis double-cliquez sur **[`install.cmd`](../install.cmd)** à la racine :
-1. Déploie automatiquement le plugin dans `~/.gemini/config/plugins/antigravity-effort-slider/` et injecte l'amorceur dynamique (vous pouvez supprimer l'archive téléchargée et le dossier temporaire après l'installation).
-2. Pour désinstaller complètement et restaurer les fichiers officiels d'origine, double-cliquez sur **[`uninstall.cmd`](../uninstall.cmd)** (ou cliquez sur « Désinstallation complète et restauration » dans l'installateur graphique) ; vos préférences locales de curseur seront conservées.
+### Méthode 3 : Archive hors ligne ou installation depuis les sources
+Téléchargez et extrayez **`antigravity-effort-slider-windows-x64.zip`** depuis Releases ou clonez ce dépôt, puis double-cliquez sur **[`install.cmd`](../install.cmd)** à la racine :
+1. Le plugin est déployé dans `~/.gemini/config/plugins/antigravity-effort-slider/` et le chargeur dynamique est injecté. Vous pouvez ensuite supprimer l'archive et le dossier temporaire.
+2. Pour tout désinstaller et restaurer les fichiers officiels d'origine, double-cliquez sur **[`uninstall.cmd`](../uninstall.cmd)** ou cliquez sur « Désinstallation complète et restauration » dans l'installateur graphique. Vos préférences locales restent conservées.
 
-### Méthode 4 : Injection CDP à chaud uniquement (aucune modification de fichier, pour dev & debug)
-Si vous préférez ne modifier aucun fichier sur le disque, exécutez pendant qu'Antigravity tourne :
+### Méthode 4 : Injection CDP à chaud
+Pour tester ou déboguer sans toucher à `app.asar` sur le disque, lancez cette commande pendant qu'Antigravity est ouvert :
 ```bash
 npm run inject
 ```
-Désinstallation de l'injection :
+Retirer l'injection :
 ```bash
 npm run eject
 ```
 
 ---
 
-## Matrice des fonctionnalités clés
+## Ce que fait le plugin
 
-### 1. Changement instantané sans relâcher la souris
-- **Commutation immédiate à l'événement `pointermove`** : Dès que le curseur dépasse le seuil d'un cran pendant le glissement, l'interface appelle l'API d'état `setModelConfigByLabelForConversation`. Naviguez en continu entre `Low ↔ Medium ↔ High` sans relâcher la souris.
-- **Cliquet d'hystérésis d'un tiers de case** : Une zone tampon d'un tiers de cran empêche les oscillations intempestives et assure un magnétisme réactif en ~70 ms.
-- **Maintien du menu ouvert** : Bloque la fermeture automatique imposée par Radix Popover / Base UI.
+- **Glissez pour changer de niveau sans relâcher** : Une barre « Niveau de raisonnement » s'ajoute en bas du sélecteur de modèles. Dès que vous franchissez un palier, le changement s'applique tout de suite, sans tremblement au bord. Le menu reste ouvert quand vous glissez le curseur ou changez de modèle au-dessus.
+- **Deux habillages dédiés pour Gemini et Claude** : Les modèles Gemini affichent un curseur rond style Codex avec poussière d'étoiles et halo violet au niveau High ; les modèles Claude passent automatiquement sur un curseur capsule style Claude Code avec une vague de points au niveau High. Les deux s'adaptent aux thèmes clair et sombre avec une bascule 3D du libellé.
+- **Mémoire par modèle et prise en charge d'Orchestrator** : Compatible avec le planificateur Orchestrator, qui garde ses propres niveaux séparément des modèles homonymes de la liste principale. Les modèles à niveau fixe grisent et verrouillent automatiquement le curseur pour éviter toute fausse manipulation.
+- **Quelques petits agacements corrigés au passage** : Passer la souris sur `View Usage` n'ouvre plus instantanément le sous-menu en coupant votre geste — il faut rester 0,3 seconde dessus. L'ouverture du menu n'affiche plus non plus de cadre de focus disgracieux autour du curseur.
+- **Clic droit pour ouvrir les réglages** : Faites un **clic droit** sur le curseur ou un appui long sur écran tactile pour choisir entre les animations Complète, Rapide et Simple, régler les repères, gérer les mises à jour automatiques ou le miroir GitHub, copier le journal de diagnostic ou tout réinitialiser.
 
-### 2. Intégration profonde avec le panneau de modèles
-- **Curseur inférieur dédié** : S'intègre naturellement sous la liste des modèles dans le menu de sélection d'Antigravity (`[data-testid="model-selector-panel"]`), juste au-dessus de `View Usage`.
-- **Changement de modèle sans fermeture** : Cliquer sur un autre modèle dans la liste (ex. `Gemini 4 Argon` ↔ `Claude Sonnet 5.5`) ne ferme pas la fenêtre et réajuste immédiatement le curseur.
-- **Adaptation approfondie au planificateur Orchestrator (2.34.0+)** : Préserve le sous-menu secondaire de planificateur à droite d'`Orchestrator` (`Gemini 4 Neon` / `Gemini 4 Argon` / `Claude Opus 5.5`) tout en bloquant le sous-menu de niveau de 3e rang ; cliquer sur un planificateur maintient le menu principal ouvert, bascule automatiquement le thème Codex/Claude du curseur inférieur et affiche `· <Nom du planificateur>` dans l'en-tête ; la ligne principale et le bouton déclencheur ne colorent que le mot final du niveau selon la palette (`Extra High` s'affiche de façon compacte en `Extra`), et les planificateurs Orchestrator mémorisent leur niveau indépendamment des modèles homonymes de la liste principale.
-- **Désactivation pour les modèles à niveau unique** : Les modèles à niveau fixe (`GPT-OSS 120B (Medium)`) sont automatiquement grisés et verrouillés (`.is-locked`).
+![Plugins](../assets/Plugins.png)
 
-### 3. Délai de 0,3 s (300 ms) pour View Usage contre les survol accidentels
-- **Délai anti-fausse manipulation** : Dans le proxy IDE, `{delay: 300}` est injecté dans le composant `View Usage` pour porter le seuil de survol de 100 ms à 300 ms.
-- **Détection stricte de sortie du curseur** : Écouteurs `pointerleave`, `pointerout` et `pointerover` coordonnés pour réinitialiser l'état dès que le curseur quitte la zone.
-- **Verrouillage d'événement synthétique** : Isole la fenêtre temporelle de déclenchement pour prévenir les réouvertures instantanées indésirables.
+<details>
+<summary><b>Détails techniques</b></summary>
 
-### 4. Suppression totale des contours de focus Radix / Base UI
-- **Blocage de l'autofocus** : L'attribut `tabindex="-1"` empêche la sélection par tabulation du curseur à l'ouverture du menu.
-- **Style épuré sans bordure** : Règle `outline: none !important; user-select: none !important;` appliquée aux pseudo-classes de focus.
-- **Désélection active** : Appel automatique à `blur()` lors du démontage du panneau.
+#### 1. Réactivité au glissement et hystérésis
+- **Commutation dès `pointermove`** : Franchir un palier en glissant appelle directement l'API de session interne `setModelConfigByLabelForConversation` sans attendre `pointerup`, pour passer en continu entre `Low ↔ Medium ↔ High`.
+- **Cliquet d'hystérésis d'un tiers de case** : Une zone tampon d'un tiers de cran évite les oscillations au bord et assure une aimantation nette en ~70 ms sur un geste rapide.
+- **Maintien du menu ouvert** : Intercepte `setIsOpen(false)` émis par Radix Popover / Base UI pour éviter la fermeture du menu ou la perte de focus vers le champ de saisie.
 
-### 5. Double moteur de rendu physique adaptatif
-- **Style Codex** (`Gemini 4 Argon`, `Gemini 3.8 Flash`) :
-  - Curseur avec halo lumineux et 22 particules de poussière d'étoile selon le nombre d'or.
-  - Dégradé de nébuleuse violet profond et lueur néon au niveau High.
-- **Style Claude Code** (`Claude Opus 5.5`, `Claude Sonnet 5.5`) :
-  - Curseur capsule de 24×30 px.
-  - Vague matricielle exclusive **Canvas 6×60** au niveau High (1600 ms).
-  - Palette adaptative aux modes clair et sombre.
-- **Éclat lumineux High** : Une lueur violette translucide s'estompe délicatement en ~0,4 s lors du passage au niveau maximal.
-- **Animation de bascule 3D du texte** lors des changements de palier.
+#### 2. Intégration au panneau et support d'Orchestrator
+- **Point d'ancrage** : Injecte `.ces-ag-section` au bas de `[data-testid="model-selector-panel"]`, juste au-dessus du séparateur `View Usage`, avec synchronisation du niveau en haut à droite.
+- **Adaptation au planificateur Orchestrator** : Pris en charge dès 2.34.0+, conserve le sous-menu de planificateur de niveau 2 à droite d'`Orchestrator` tout en bloquant le sous-menu de palier de niveau 3 ; affiche `· <Nom du planificateur>` dans l'en-tête, ne colore que le dernier mot de niveau avec `Extra High` raccourci en `Extra`, et mémorise les niveaux séparément de la liste principale.
+- **Verrouillage des modèles à niveau unique** : Les modèles à niveau fixe comme `GPT-OSS 120B` passent automatiquement en état `.is-locked` et `aria-disabled="true"`.
 
-### 6. Panneau de réglages indépendant par clic droit
-- **Clic droit** sur le curseur (ou appui long de 500 ms sur écran tactile) pour afficher les paramètres (`.ces-set`) :
-  - **Animation** : `Complète` (par défaut) / `Rapide` (magnétisme en ~70 ms) / `Simple`.
-  - **Repères de graduation** : `Blanc éclatant` (défaut) / `Couleur de piste` / `Masqué`.
-  - **Diagnostics & Réinitialisation** : Copie des 200 derniers événements en JSON / Restauration par défaut.  
-    
-  ![Plugins](../assets/Plugins.png) 
+#### 3. Délai de 300 ms sur View Usage et suppression du cadre de focus
+- **Délai de survol de 300 ms** : Injecte `{delay: 300}` dans le composant `View Usage` de `main.js` côté Webview IDE, portant le seuil `restMs` / `delay.open` de Base UI / Floating UI de 100 ms à 300 ms.
+- **Réinitialisation à la sortie et verrou transitoire** : Associe `pointerleave` sur la cible aux écouteurs `pointerout` / `pointerover` en phase de capture, avec un verrou `isDispatchingSynthetic` qui n'autorise l'événement synthétique que dans la fenêtre synchrone du minuteur de 300 ms afin de repartir de zéro à chaque nouveau survol.
+- **Suppression du cadre de focus** : Définit `tabindex="-1"` sur `rootEl` pour bloquer l'autofocus de `FocusScope`, applique `outline: none !important` et `user-select: none !important` sur `:focus`, `:focus-visible` et `:focus-within` pour `.ces-root` et `.ces-ag-section`, puis appelle `blur()` dans `unmountActiveSection`.
 
----
+#### 4. Paramètres de rendu et persistance
+- **Style Codex** : Curseur circulaire à halo accompagné de 22 particules de poussière d'étoiles selon le nombre d'or le long de la piste remplie, dégradé de nébuleuse violette au niveau High et éclat violet s'estompant en ~0,4 s.
+- **Style Claude Code** : Curseur capsule de 24×30 px à rainure verticale centrale, vague matricielle Canvas 6×60 au niveau High avec front d'entrée de 1600 ms et pulsation de veille, mettant automatiquement RAF en pause dès qu'on quitte High ou change de modèle.
+- **Persistance des réglages** : Le panneau `.ces-set` écrit en temps réel dans `localStorage["ag.codexEffortSlider.settings.v1"]` entre fenêtres, et l'export de diagnostic copie les 200 derniers événements au format JSON.
 
-## Développement local, aperçu hors-ligne et tests
+</details>
 
-### 1. Exécution de la suite de tests
-Suite de tests complète validant le moteur physique et l'extraction de l'arbre Fiber :
+<details>
+<summary><b>Développement local, aperçu hors ligne et tests unitaires</b></summary>
+
+#### 1. Lancer les tests automatisés
 ```bash
 npm test
 ```
 **8 suites de tests couvertes** :
-- `✓ 1.` Calcul des crans et cliquet d'hystérésis
-- `✓ 2.` Énergie des 3 niveaux et 22 particules
-- `✓ 3.` Décalage géométrique du curseur et convergence physique
-- `✓ 4.` Analyse des libellés et contexte React Fiber
-- `✓ 5.` Changement de niveau immédiat pendant le glissement
-- `✓ 6.` Détection du modèle Claude et vague matricielle
-- `✓ 7.` Élimination du contour de focus et délai de 0,3 s
-- `✓ 8.` Protection View Usage et réinitialisation du minuteur
+- `✓ 1.` Calcul des crans et cliquet d'hystérésis 1/3 : `pctFromIndex` / `indexFromPct` / `detentTargetIndex`
+- `✓ 2.` Énergie, palette et 22 particules pour les modèles à 3 niveaux `Low / Medium / High`
+- `✓ 3.` Décalage géométrique du curseur et convergence physique sans dépassement : `knobOffsetOf` / `motionStep`
+- `✓ 4.` Analyse des libellés Antigravity et extraction du contexte React Fiber : `parseModelLabel` / `readAntigravityFiberContext`
+- `✓ 5.` Changement de niveau immédiat au franchissement : `pointerdown` + `pointermove` sans attendre `pointerup`
+- `✓ 6.` Détection des modèles Claude, mappage natif sur 3 niveaux, vague matricielle Ultracode et bascule immédiate
+- `✓ 7.` Suppression du cadre de focus `outline: none !important` / `tabindex='-1'` et délai de 0,3 s sur View Usage
+- `✓ 8.` Protection anti-survol de 300 ms sur View Usage et réinitialisation du minuteur à chaque entrée
 
-### 2. Génération de l'aperçu et du bundle de démo
-Testez l'interface directement dans votre navigateur sans lancer Antigravity :
+#### 2. Aperçu hors ligne et build de démo
+Testez toutes les interactions dans votre navigateur sans ouvrir Antigravity :
 ```bash
-npm run preview     # Génère preview/panel.html
-npm run build:demo  # Génère la démo statique GitHub Pages dans dist/index.html
+npm run preview     # Génère la page autonome preview/panel.html
+npm run build:demo  # Construit la démo statique GitHub Pages dans dist/index.html
 ```
-Ouvrez **`preview/panel.html`** ou **`dist/index.html`** dans votre navigateur.
+Ouvrez ensuite directement **`preview/panel.html`** ou **`dist/index.html`** dans votre navigateur.
+
+</details>
 
 ---
 

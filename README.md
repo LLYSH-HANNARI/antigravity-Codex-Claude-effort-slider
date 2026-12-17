@@ -10,7 +10,7 @@
   <a href="./readme/README.fr.md">Français</a>
 </p>
 
-[![Version](https://img.shields.io/badge/version-1.4.0-blue.svg)](./package.json)
+[![Version](https://img.shields.io/badge/version-1.5.3-blue.svg)](./package.json)
 [![License](https://img.shields.io/badge/license-MIT-green.svg)](./LICENSE)
 [![Tests](https://img.shields.io/badge/tests-23%20passed-success.svg)](./test/client.test.mjs)
 [![Platform](https://img.shields.io/badge/platform-Antigravity%20Desktop%20%7C%20Antigravity%20IDE-purple.svg)](https://antigravity.google/)
@@ -55,14 +55,14 @@ Neon于26.11.18发布：
 
 > [!NOTE]
 > ### 原生插件托管
-> - **当前已验证支持版本**：Antigravity 桌面端 **2.36.0**（兼容 2.32.1）、Antigravity IDE **2.9.0**。
-> - **一次安装，自动更新**：插件主体托管于原生插件目录，Desktop 与 IDE 仅注入轻量**外置动态加载器**。客户端启动时每 12 小时静默检查 GitHub Release，校验 SHA-256 后自动落盘更新，并通过 **Antigravity 原生通知**提醒一键重启/重载生效（无需重打包 `app.asar`）。
+> - **当前已验证支持版本**：Antigravity 桌面端 **2.41.1**，向下兼容 2.32.1+；Antigravity IDE **2.9.0**。
+> - **一次安装，自动更新**：插件主体托管于原生插件目录，Desktop 与 IDE 仅注入轻量**外置动态加载器**。客户端启动时每 12 小时静默检查 GitHub Release，校验 SHA-256 后自动落盘更新，并通过 **Antigravity 原生通知**提醒一键重启或重载生效，无需重打包 `app.asar`。
 > - **官方更新自动修复**：不受 Antigravity 客户端自动更新覆盖。若 Antigravity 更新冲掉了引导器，内置的钩子会在新对话开始时自动在后台重新注入补丁并提醒重启恢复。
-> - **设置可控**：右键点击滑条区域打开设置面板，可随时开关「自动检查」、配置「镜像加速前缀」（如 `https://gh-proxy.com/`）或点击「立即检查更新」。
+> - **设置可控**：右键点击滑条区域打开设置面板，可随时开关「自动检查」、填写如 `https://gh-proxy.com/` 的镜像加速前缀，或点击「立即检查更新」。
 
-### 方式一：一行在线安装（推荐 · 无需克隆仓库）
+### 方式一：一行在线安装 · 推荐
 
-**Windows (PowerShell)：**
+**Windows PowerShell：**
 ```powershell
 irm https://github.com/LLYSH-HANNARI/antigravity-Codex-Claude-effort-slider/releases/latest/download/install.ps1 | iex
 ```
@@ -77,16 +77,16 @@ curl -fsSL https://github.com/LLYSH-HANNARI/antigravity-Codex-Claude-effort-slid
 ```
 
 ### 方式二：独立 Windows 图形安装器
-前往 [GitHub Releases](https://github.com/LLYSH-HANNARI/antigravity-Codex-Claude-effort-slider/releases/latest) 下载 **`ag-effort-slider-windows-x86_64.exe`**，双击即可打开中文安装管理面板（一键安装/修复、检查更新、完全卸载）。
+前往 [GitHub Releases](https://github.com/LLYSH-HANNARI/antigravity-Codex-Claude-effort-slider/releases/latest) 下载 **`ag-effort-slider-windows-x86_64.exe`**，双击即可打开中文安装管理面板，支持一键安装、修复、检查更新与完全卸载。
 > **提示**：开源独立编译的 `.exe` 未购买商业代码签名证书，首次运行若弹出 Windows SmartScreen 拦截提示，点击「更多信息 → 仍要运行」即可。
 
-### 方式三：离线精简压缩包或源码双击安装
-从 Releases 下载 **`antigravity-effort-slider-windows-x64.zip`** 解压后（或克隆本仓库），双击根目录下的 **[`install.cmd`](./install.cmd)**：
-1. 自动部署插件到 `~/.gemini/config/plugins/antigravity-effort-slider/` 并注入动态引导器（安装完成后可删除下载的压缩包与临时目录）。
-2. 如需彻底卸载并还原官方原版文件，双击 **[`uninstall.cmd`](./uninstall.cmd)**（或在图形安装器中点击「完全卸载还原」），本地滑条偏好设置将保留。
+### 方式三：离线压缩包或源码双击安装
+从 Releases 下载 **`antigravity-effort-slider-windows-x64.zip`** 解压，或直接克隆本仓库后，双击根目录下的 **[`install.cmd`](./install.cmd)**：
+1. 自动部署插件到 `~/.gemini/config/plugins/antigravity-effort-slider/` 并注入动态引导器，安装完成后即可删除下载的压缩包与临时目录。
+2. 如需彻底卸载并还原官方原版文件，双击 **[`uninstall.cmd`](./uninstall.cmd)** 或在图形安装器中点击「完全卸载还原」，本地滑条偏好设置会保留。
 
-### 方式四：仅运行期 CDP 热注入（零文件修改，开发调试用）
-如果不希望修改磁盘上的 `app.asar`，可在 Antigravity 运行时执行：
+### 方式四：仅运行期 CDP 热注入
+如果不希望修改磁盘上的 `app.asar`，可在 Antigravity 运行时直接热注入，适合开发调试：
 ```bash
 npm run inject
 ```
@@ -97,73 +97,67 @@ npm run eject
 
 ---
 
-## 核心特性矩阵
+## 功能介绍
 
-### 1. 拖拽即切 · 免松手实时响应
-- **`pointermove` 阶段穿透即切**：拖拽滑块途中一旦跨过档位边界，**在滑动事件阶段即刻同步调用 Antigravity 底层会话状态接口 `setModelConfigByLabelForConversation`**，无需等待松开鼠标或抬起指针即可在 `Low ↔ Medium ↔ High` 之间无级切换。
-- **1/3 格宽迟滞棘轮（Hysteresis Detent）**：在各档位交界处设置 1/3 格宽迟滞缓冲区，快速拨动时 ~70ms 顺滑吸附，拖拽往返时杜绝临界跳闪。
-- **保持菜单常开**：完全阻断外层 Radix Popover / Base UI 触发的 `setIsOpen(false)` 自动关闭，也不被输入框抢夺焦点。
+- **拖到哪就切到哪，不用松手**：在模型选择菜单底部加了一条「推理等级」滑条，左右拖过档位边界就会立刻生效，手感跟手且不会在临界点乱跳。拖动滑条或在上方切换模型时，菜单会保持打开，不用反复点开。
+- **Gemini / Claude 两套专属皮肤与动效**：选 Gemini 系列时显示 Codex 风格的圆点滑条，带星尘流光和 High 档紫色光晕；选 Claude 系列时自动切换为 Claude Code 风格的胶囊滑条，切到 High 档会触发像素点阵波纹。两套风格都自动适配亮色与暗色主题，切档时文字也会跟着立体翻转。
+- **多模型与 Orchestrator 各自记档**：支持 Orchestrator 规划器，规划器和主列表里的同名模型会各自独立记住上次选的档位；如果当前选中的模型本身只有一个固定档位，滑条会自动变灰锁定，防止误触。
+- **顺手修了几个小别扭**：鼠标路过 `View Usage` 不会一碰就弹出子菜单打断操作，需要停留 0.3 秒才展开；打开菜单时滑条周围也不会再出现一圈多余的焦点外框。
+- **右键滑条随时调偏好**：在滑条上**右键单击**或触屏长按即可打开设置面板，支持在完整、快速、简洁三档动画间切换，也能调整刻度点显示、开关自动更新、填写 GitHub 镜像加速，以及一键复制诊断日志或恢复默认。
 
-### 2. 模型面板深度联动与无缝常驻
-- **底部常驻滑条区**：在 Antigravity 模型选择菜单（`[data-testid="model-selector-panel"]`）底部、`View Usage` 分割线上方无缝挂载专属「推理等级」滑条行（`.ces-ag-section`），右上角醒目同步当前档位（`Low` / `Medium` / `High`）。
-- **点击模型不关弹窗 + 上下联动**：在上方模型列表点击切换任意模型（如 `Gemini 4 Argon` ↔ `Claude Sonnet 5.5`）时，自动拦截外层菜单关闭，即时更新当前选中模型并将底部滑条同步到该模型支持的可用推理档位。
-- **Orchestrator 规划器深度适配（2.34.0+）**：保留 `Orchestrator` 右侧二级规划器子菜单（`Gemini 4 Neon` / `Gemini 4 Argon` / `Claude Opus 5.5`）并屏蔽第 3 级档位子菜单；点击任意规划器保持主菜单常开、底部滑条自动切换 Codex/Claude 主题并在标题栏显示 `· <规划器名称>`，主行与触发按钮仅末尾档位词按色板高亮着色（`Extra High` 紧凑显示为 `Extra`），且 Orchestrator 规划器与主列表同名模型各自独立记忆档位。
-- **单档位模型自动置灰锁定**：当选中仅支持单一固定档位的模型（如 `GPT-OSS 120B (Medium)`）时，滑条自动进入置灰锁定态（`.is-locked` / `aria-disabled="true"`）。
+![Plugins](assets/Plugins.png)
 
-### 3. View Usage 0.3s (300ms) 停留防误触与多轮状态隔离
-- **防误触展开延迟**：在扩展反向代理中，对 Antigravity IDE 的 Webview `main.js` 中 `View Usage` 组件注入 `{delay: 300}` 属性，将底层 Base UI / Floating UI 的子菜单停留悬停阈值（`restMs` / `delay.open`）从默认 100ms 调整为 300ms。
-- **全链路多维离开状态监听**：依据 W3C DOM Events 规范，在 View Usage 目标元素上直接注册目标级 `pointerleave` 监听，并在面板捕获层监听冒泡的 `pointerout`（`!trigger.contains(ev.relatedTarget)`）与 `pointerover`（移向非 View Usage 元素时即时重置），彻底解决由于 `pointerleave` 不冒泡导致的状态驻留缺陷。
-- **移出再次移入严格重置**：引入 `isDispatchingSynthetic` 瞬态锁，仅在 300ms 定时器回调执行派发合成事件的毫秒级同步窗口内放行；派发完成后立即恢复未授权状态，确保后续每一次真正的鼠标移入均严格重新计算 0.3 秒停留延迟，杜绝秒开。
+<details>
+<summary><b>技术实现细节</b></summary>
 
-### 4. 彻底消除 Radix / Base UI 焦点框选
-- **阻断自动聚焦**：将推理条 `rootEl` 的 `tabindex` 设为 `-1`，阻断 Radix Popover / Base UI `FocusScope` 在弹窗打开时自动寻找 Tabbable 元素聚焦到滑条的行为。
-- **纯净无框选样式**：为 `.ces-root`、`.ces-ag-section` 及其全部子元素在 `:focus`、`:focus-visible`、`:focus-within` 伪类下强制注入 `outline: none !important; outline-width: 0 !important;` 以及 `user-select: none !important;`，彻底消除任何矩形外框高亮与文本选中，仅保留 High 档尊贵紫色微光。
-- **卸载主动脱焦**：在面板卸载（`unmountActiveSection`）时主动清理活动聚焦元素（`blur()`），确保下次开窗时状态完全干净。
+#### 1. 滑动响应与迟滞防抖
+- **`pointermove` 阶段即时切档**：拖拽经过档位边界时，直接调用 Antigravity 底层会话状态接口 `setModelConfigByLabelForConversation`，无需等待 `pointerup` 松手即可在 `Low ↔ Medium ↔ High` 间切换。
+- **1/3 格宽迟滞棘轮**：各档位交界处保留 1/3 格宽缓冲带，快速拨动约 70ms 吸附到位，往返拖拽不跳闪。
+- **保持菜单常开**：拦截外层 Radix Popover / Base UI 触发的 `setIsOpen(false)`，避免切模型或拖拽时关闭弹窗或被输入框抢占焦点。
 
-### 5. 双风格物理自适应渲染引擎
-- **Codex风格**（`Gemini 4 Argon`、`Gemini 3.8 Flash`）：
-  - 圆纽光晕滑块，22 颗黄金分割星尘从右向左横穿已填充轨道。
-  - High 档激活深紫星云渐变与扫掠流光，外框呈现紫色霓虹微光。
-- **Claude Code风格**（`Claude Opus 5.5`、`Claude Sonnet 5.5`）：
-  - 24×30px Capsule 胶囊滑块带中心垂直凹槽。
-  - 原生 3 档（`Low / Medium / High`），切到 `High` 档时立即激活专属 **6×60 Canvas 像素点阵抖动扫掠波**（1600ms 从右向左入场波前 + 待机脉冲，离开 High 档或切换模型时自动挂起 RAF 节约性能）。
-  - 调色板自适应明暗模式：暗色采用紫罗兰底晕与亮紫点阵（`#c4b5fd` / `#a78bfa`）；浅色采用平滑底晕与马赛克方块。
-- **High 档微光光斑淡出**：滑动至最高档后，档位文字闪烁出一个柔和的半透明紫色微光光斑并平滑淡出（约 0.4 秒）。
-- **全模型立体文字翻转动效**：Argon / Flash / Claude 在档位切换时均具备统一的向上翻转立体文字动效，视觉体验丝滑一致。
+#### 2. 模型面板挂载与 Orchestrator 适配
+- **挂载位置**：注入到 `[data-testid="model-selector-panel"]` 底部、`View Usage` 分割线上方的 `.ces-ag-section` 区域，右上角同步显示当前档位。
+- **Orchestrator 规划器适配**：适配 2.34.0 及以上版本，保留 `Orchestrator` 右侧二级规划器子菜单并屏蔽第 3 级档位子菜单；标题栏同步显示 `· <规划器名称>`，主行与触发按钮仅末尾档位词着色，其中 `Extra High` 紧凑显示为 `Extra`，并与主列表同名模型独立记忆档位。
+- **单档位锁定**：遇到像 `GPT-OSS 120B` 这类单一固定档位模型时，自动进入 `.is-locked` 与 `aria-disabled="true"` 锁定态。
 
-### 6. 右键 / 长按独立配置面板
-- 在滑条区域 **右键单击**（或触屏长按 500ms）即可呼出设置面板（`.ces-set`），所有配置实时写入 `localStorage["ag.codexEffortSlider.settings.v1"]` 并跨窗口同步：
-  - **动画效果**：`完整动画`（默认，匀变速追赶 + 星尘渐亮）/ `快速动画`（拨过 1/3 即切档 · ~70ms 快速吸附）/ `简洁动画`（无过渡直接跳档）。
-  - **已到达档位的刻度点**：`亮白显示`（默认）/ `与未到达同色` / `隐藏`。
-  - **诊断与重置**：支持一键复制最近 200 条交互诊断轨迹（JSON）与恢复默认设置。  
-  
-![Plugins](assets/Plugins.png) 
----
+#### 3. View Usage 300ms 防误触与焦点框清除
+- **300ms 悬停延迟**：在 IDE Webview `main.js` 中为 `View Usage` 组件注入 `{delay: 300}`，将 Base UI / Floating UI 的 `restMs` / `delay.open` 悬停阈值从默认 100ms 提高到 300ms。
+- **离开重置与瞬态锁**：在目标元素注册 `pointerleave`，配合捕获层 `pointerout` / `pointerover` 监听，并通过 `isDispatchingSynthetic` 瞬态锁限制仅在 300ms 定时器回调的同步窗口内放行合成事件，确保每次移出再移入都重新计时。
+- **消除焦点框选**：将 `rootEl` 的 `tabindex` 设为 `-1` 阻断 `FocusScope` 自动聚焦；为 `.ces-root`、`.ces-ag-section` 及其子元素的 `:focus` / `:focus-visible` / `:focus-within` 注入 `outline: none !important` 与 `user-select: none !important`；面板卸载执行 `unmountActiveSection` 时主动调用 `blur()`。
 
-## 本地开发、离线预览与单元测试
+#### 4. 双主题渲染参数与配置存储
+- **Codex 风格**：圆纽光晕滑块配 22 颗黄金分割星尘横穿已填充轨道，High 档启用深紫星云渐变、扫掠流光及约 0.4s 紫色微光光斑淡出。
+- **Claude Code 风格**：24×30px 胶囊滑块带中心垂直凹槽，High 档启用 6×60 Canvas 像素点阵抖动扫掠波，包含 1600ms 入场波前与待机脉冲，离开 High 档或切换模型时自动挂起 RAF。
+- **配置持久化**：`.ces-set` 设置面板实时写入 `localStorage["ag.codexEffortSlider.settings.v1"]` 并跨窗口同步，诊断导出包含最近 200 条 JSON 格式的交互轨迹。
 
-### 1. 运行自动化测试套件
-项目配备了完整的自动化单元测试，全面覆盖算法、物理引擎、双缓冲解析与交互防御：
+</details>
+
+<details>
+<summary><b>本地开发、离线预览与单元测试</b></summary>
+
+#### 1. 运行自动化测试套件
 ```bash
 npm test
 ```
 **8 大测试套件覆盖范围**：
-- `✓ 1.` 刻度换算与 1/3 跨边界迟滞棘轮 (`pctFromIndex` / `indexFromPct` / `detentTargetIndex`)
-- `✓ 2.` Antigravity 三档模型 (`Low / Medium / High`) 能量、色彩与 22 颗星尘映射
-- `✓ 3.` 圆纽几何内缩换算与连续物理引擎无过冲收敛 (`knobOffsetOf` / `motionStep`)
-- `✓ 4.` Antigravity 模型标签解析与 React Fiber 上下文提取 (`parseModelLabel` / `readAntigravityFiberContext`)
-- `✓ 5.` 拖动滑条跨边界即时切档（`pointerdown` + `pointermove` 无需等待 `pointerup` 松手）
+- `✓ 1.` 刻度换算与 1/3 跨边界迟滞棘轮：`pctFromIndex` / `indexFromPct` / `detentTargetIndex`
+- `✓ 2.` Antigravity 三档模型 `Low / Medium / High` 的能量、色彩与 22 颗星尘映射
+- `✓ 3.` 圆纽几何内缩换算与连续物理引擎无过冲收敛：`knobOffsetOf` / `motionStep`
+- `✓ 4.` Antigravity 模型标签解析与 React Fiber 上下文提取：`parseModelLabel` / `readAntigravityFiberContext`
+- `✓ 5.` 拖动滑条跨边界即时切档：`pointerdown` + `pointermove` 无需等待 `pointerup` 松手
 - `✓ 6.` Claude 模型识别、原生三档映射、Ultracode 像素点阵抖动引擎与跨边界即切
-- `✓ 7.` 推理条无焦点框选（`outline: none !important` / `tabindex='-1'`）与 View Usage 0.3s 停留展开延迟
-- `✓ 8.` View Usage 0.3s (300ms) 停留展开防误触及移出后再次移入重新计时验证
+- `✓ 7.` 推理条无焦点框选 `outline: none !important` / `tabindex='-1'` 与 View Usage 0.3s 停留展开延迟
+- `✓ 8.` View Usage 300ms 停留展开防误触，以及移出后再次移入重新计时验证
 
-### 2. 生成离线预览与演示站点构建
-无需打开 Antigravity，即可在任意现代浏览器中体验与真实客户端完全一致的双样式交互与特效：
+#### 2. 生成离线预览与演示站点构建
+无需打开 Antigravity，即可在浏览器中体验完整交互与特效：
 ```bash
 npm run preview     # 生成独立离线预览页面 preview/panel.html
 npm run build:demo  # 构建输出 GitHub Pages 静态演示产物至 dist/index.html
 ```
 执行后在浏览器中直接打开 **`preview/panel.html`** 或 **`dist/index.html`** 即可。
+
+</details>
 
 ---
 

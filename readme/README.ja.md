@@ -10,7 +10,7 @@
   <a href="./README.fr.md">Français</a>
 </p>
 
-[![Version](https://img.shields.io/badge/version-1.4.0-blue.svg)](../package.json)
+[![Version](https://img.shields.io/badge/version-1.5.3-blue.svg)](../package.json)
 [![License](https://img.shields.io/badge/license-MIT-green.svg)](../LICENSE)
 [![Tests](https://img.shields.io/badge/tests-23%20passed-success.svg)](../test/client.test.mjs)
 [![Platform](https://img.shields.io/badge/platform-Antigravity%20Desktop%20%7C%20Antigravity%20IDE-purple.svg)](https://antigravity.google/)
@@ -53,19 +53,19 @@ Neon による 2026.11.18 の投稿：
 ## クイックインストールと使用方法
 
 > [!NOTE]
-> ### ネイティブプラグインホスティング＆デュアルトラック自己修復アーキテクチャ
-> - **現在の動作確認済みバージョン**：Antigravity デスクトップ版 **2.36.0**（2.32.1 互換）、Antigravity IDE **2.9.0**。
-> - **一度のインストールで自動更新**：プラグイン本体はネイティブプラグインディレクトリに配置され、Desktop と IDE には軽量の**外部動的ローダー**のみを注入します。クライアント起動時に 12 時間ごとに GitHub Release をバックグラウンドで確認し、SHA-256 検証後に自動更新を保存、**Antigravity ネイティブ通知**でワンクリック再起動／リロードを案内します（`app.asar` の再パッケージ不要）。
-> - **公式アップデート後の自動修復**：Antigravity クライアントの自動更新による上書きを受けません。万一アップデートでブートストラップが消去されても、内蔵フックが新しい会話の開始時にバックグラウンドでパッチを再注入し、再起動による復旧を通知します。
-> - **柔軟な設定管理**：スライダー領域を右クリックして設定パネルを開き、「自動チェック」のオン／オフ、「ミラー加速プレフィックス」（例：`https://gh-proxy.com/`）の設定、または「今すぐアップデートを確認」をいつでも実行できます。
+> ### ネイティブプラグインホスティング
+> - **動作確認済みバージョン**：Antigravity デスクトップ版 **2.41.1**、2.32.1 以降と互換；Antigravity IDE **2.9.0**。
+> - **一度のインストールで自動更新**：プラグイン本体はネイティブプラグインディレクトリに配置され、Desktop と IDE には軽量の**外部動的ローダー**だけを注入します。起動時に 12 時間ごと自動で GitHub Release を確認し、SHA-256 検証後に更新を保存して **Antigravity ネイティブ通知**からワンクリックで再起動またはリロードできます。`app.asar` の再パッケージは不要です。
+> - **公式アップデート後の自動修復**：Antigravity の自動更新で上書きされません。万一ローダーが消去されても、内蔵フックが新しい会話の開始時に裏でパッチを再注入し、再起動を案内します。
+> - **柔軟な設定管理**：スライダーを右クリックして設定パネルを開けば、「自動チェック」の切り替え、`https://gh-proxy.com/` などのミラー加速プレフィックスの設定、「今すぐアップデートを確認」をいつでも行えます。
 
-### 方法 1：1行オンラインインストール（推奨・リポジトリのクローン不要）
+### 方法 1：1行オンラインインストール · おすすめ
 
-**Windows (PowerShell)：**
+**Windows PowerShell：**
 ```powershell
 irm https://github.com/LLYSH-HANNARI/antigravity-Codex-Claude-effort-slider/releases/latest/download/install.ps1 | iex
 ```
-ミラー加速を使用する場合：
+ミラー加速を使う場合：
 ```powershell
 $env:AG_SLIDER_MIRROR="https://gh-proxy.com/"; irm https://gh-proxy.com/https://github.com/LLYSH-HANNARI/antigravity-Codex-Claude-effort-slider/releases/latest/download/install.ps1 | iex
 ```
@@ -75,95 +75,88 @@ $env:AG_SLIDER_MIRROR="https://gh-proxy.com/"; irm https://gh-proxy.com/https://
 curl -fsSL https://github.com/LLYSH-HANNARI/antigravity-Codex-Claude-effort-slider/releases/latest/download/install.sh | sh
 ```
 
-### 方法 2：スタンドアロン Windows GUI インストーラー（`.exe`・Node.js 不要）
-[GitHub Releases](https://github.com/LLYSH-HANNARI/antigravity-Codex-Claude-effort-slider/releases/latest) から **`ag-effort-slider-windows-x86_64.exe`** をダウンロードし、ダブルクリックすると中国語 GUI 管理パネルが開きます（ワンクリックインストール／修復、アップデート確認、完全アンインストール）。
-> **ヒント**：個人で独立ビルドされたオープンソースの `.exe` であり商用コード署名証明書を持たないため、初回起動時に Windows SmartScreen の警告が表示される場合があります。「詳細情報 → 実行」をクリックしてください。
+### 方法 2：スタンドアロン Windows GUI インストーラー
+[GitHub Releases](https://github.com/LLYSH-HANNARI/antigravity-Codex-Claude-effort-slider/releases/latest) から **`ag-effort-slider-windows-x86_64.exe`** をダウンロードしてダブルクリックすると中国語 GUI 管理パネルが開き、ワンクリックでインストール・修復・更新確認・完全アンインストールができます。
+> **ヒント**：個人ビルドのオープンソース `.exe` のため商用コード署名がなく、初回起動時に Windows SmartScreen の警告が出る場合があります。「詳細情報 → 実行」をクリックしてください。
 
-### 方法 3：オフライン軽量アーカイブまたはソースからダブルクリックインストール
-Releases から **`antigravity-effort-slider-windows-x64.zip`** をダウンロードして展開（または本リポジトリをクローン）し、ルートディレクトリの **[`install.cmd`](../install.cmd)** をダブルクリックします：
-1. `~/.gemini/config/plugins/antigravity-effort-slider/` へ自動的にプラグインを配置し、動的ブートストラップを注入します（インストール完了後、ダウンロードしたアーカイブや一時フォルダは削除して構いません）。
-2. 完全にアンインストールして公式のオリジナルファイルへ復元するには、**[`uninstall.cmd`](../uninstall.cmd)** をダブルクリックします（または GUI インストーラーの「完全アンインストールして復元」をクリック）。ローカルのスライダー設定は保持されます。
+### 方法 3：オフライン圧縮ファイルまたはソースからダブルクリック導入
+Releases から **`antigravity-effort-slider-windows-x64.zip`** を展開するか、本リポジトリをクローンしたあと、ルート直下の **[`install.cmd`](../install.cmd)** をダブルクリックします：
+1. `~/.gemini/config/plugins/antigravity-effort-slider/` にプラグインを配置して動的ローダーを注入します。完了後はダウンロードした圧縮ファイルや一時フォルダを削除して構いません。
+2. 完全にアンインストールして公式ファイルへ戻すには、**[`uninstall.cmd`](../uninstall.cmd)** をダブルクリックするか GUI インストーラーの「完全アンインストールして復元」を実行します。スライダーの設定は残ります。
 
-### 方法 4：実行中 CDP ホットインジェクションのみ（ファイル変更なし・開発デバッグ用）
-ディスク上のファイルを変更したくない場合は、Antigravity 実行中に以下を実行します：
+### 方法 4：実行中 CDP ホットインジェクション
+ディスク上の `app.asar` を書き換えずに開発・デバッグしたい場合は、Antigravity 起動中に以下を実行します：
 ```bash
 npm run inject
 ```
-アンインジェクション：
+注入を解除する：
 ```bash
 npm run eject
 ```
 
 ---
 
-## コア機能マトリクス
+## このプラグインでできること
 
-### 1. 指を離さずリアルタイム切り替え (Drag & Instant Switch)
-- **`pointermove` イベント貫通切り替え**：スライダーをドラッグ中、境界を越えた瞬間に Antigravity の内部セッション状態 API `setModelConfigByLabelForConversation` を直接呼び出します。ポインターを離すのを待たずに `Low ↔ Medium ↔ High` 間をスムーズに切り替えます。
-- **1/3 セル幅ヒステリシスラチェット**：各レベルの境界に 1/3 幅のバッファゾーンを設け、素早く動かした際の ~70ms スナップ吸着と境界でのチラつき防止を実現。
-- **メニュー常時展開を維持**：外側の Radix Popover / Base UI による `setIsOpen(false)` の自動クローズを完全に阻止し、テキストエリアに入力フォーカスを奪われることも防ぎます。
+- **指を離さずドラッグですぐ切り替え**：モデル選択メニューの下部に「推論レベル」スライダーを追加します。境界を越えた瞬間に切り替わり、手になじんで境界でチラつきません。スライダーを動かしたり別のモデルを選んだりしてもメニューが閉じないので、まとめて操作できます。
+- **Gemini と Claude で切り替わる 2 種類の見た目と演出**：Gemini 系を選ぶと星屑と High 時の紫の光彩がついた Codex 風の丸ノブスライダーに、Claude 系を選ぶと High 時にドットマトリクス波が走る Claude Code 風のカプセルスライダーに自動で変わります。ライト・ダーク両テーマに対応し、切り替え時は文字も立体的に反転します。
+- **モデルごと・Orchestrator ごとにレベルを記憶**：Orchestrator プランナーにも対応しており、プランナーとメイン一覧の同名モデルそれぞれで前回のレベルを別々に覚えます。固定レベルのみのモデルを選んだ場合は自動でグレーアウトして誤操作を防ぎます。
+- **ちょっとしたストレスもついでに解消**：カーソルが `View Usage` を通り過ぎただけではサブメニューが開かず、0.3 秒止めたときだけ展開されます。メニューを開いたときにスライダーの周りへ余計なフォーカス枠が出る問題も抑えています。
+- **右クリックで設定パネルを表示**：スライダーを**右クリック**するかタッチ画面で長押しすると設定パネルが開きます。アニメーションのフル・高速・シンプル切り替え、目盛り点の表示変更、自動更新や GitHub ミラーの設定、診断ログのコピーや初期化がすぐ行えます。
 
-### 2. モデルパネルとの深い連動と常駐
-- **専用ボトムスライダー**：Antigravity モデル選択メニュー（`[data-testid="model-selector-panel"]`）の最下部、`View Usage` の上に専用の推論スライダー（`.ces-ag-section`）を自然にドッキングし、現在のレベル（`Low` / `Medium` / `High`）を同期表示。
-- **ポップオーバーを閉じずにモデル切り替え**：モデルリスト内の項目（`Gemini 4 Argon` ↔ `Claude Sonnet 5.5` など）をクリックしてもポップオーバーは閉じず、スライダーがそのモデルの推論レベルに即時再適合します。
-- **Orchestrator プランナーへの深い適応（2.34.0+）**：`Orchestrator` 右側の第 2 階層プランナーサブメニュー（`Gemini 4 Neon` / `Gemini 4 Argon` / `Claude Opus 5.5`）を保持しつつ第 3 階層のレベルサブメニューを遮断します。任意のプランナーをクリックしてもメインメニューは開いたまま維持され、下部スライダーは自動的に Codex/Claude テーマへ切り替わり、タイトルバーに `· <プランナー名>` を表示します。メイン行とトリガーボタンは末尾のレベル語のみをパレット色で強調表示（`Extra High` は `Extra` に短縮表示）し、Orchestrator プランナーとメインリストの同名モデルはそれぞれ独立してレベルを記憶します。
-- **単一レベルモデルの自動グレーアウト**：固定レベルのモデル（`GPT-OSS 120B (Medium)` など）が選択された場合、自動的にグレーアウトして操作をロックします。
+![Plugins](../assets/Plugins.png)
 
-### 3. View Usage 0.3秒 (300ms) ホバー誤操作防止
-- **誤展開ディレイ制御**：IDE の Webview リバースプロキシにおいて、`main.js` 内の `View Usage` コンポーネントに `{delay: 300}` を注入。ホバー感知時間（`restMs`）を標準の 100ms から 300ms に引き上げ、誤操作を防止。
-- **厳格なマウス離脱検知**：W3C DOM Events に準拠し、ターゲット要素への直接 `pointerleave` 登録と、パネル全体でのキャプチャ層 `pointerout` / `pointerover` を連携。
-- **合成イベントの隔離ロック**：タイマーコールバックの瞬間だけ合成イベントを通過させるロック機構を導入。
+<details>
+<summary><b>技術的な実装詳細</b></summary>
 
-### 4. Radix / Base UI フォーカス枠線の完全排除
-- **自動フォーカスの遮断**：スライダーのルート要素に `tabindex="-1"` を設定し、メニューオープン時の自動フォーカスを防止。
-- **純粋な枠線なしスタイル**：`:focus`、`:focus-visible`、`:focus-within` の各疑似クラスで `outline: none !important;` を強制適用し、不快な青・黒の枠線を一切表示しません。
-- **アンマウント時のアクティブ脱フォーカス**：パネル破棄時に `blur()` を実行し、クリーンな状態を維持。
+#### 1. ドラッグ即時応答とヒステリシス制御
+- **`pointermove` 段階での即時切り替え**：ドラッグ中に境界を越えると、`pointerup` を待たずに Antigravity 内部のセッション状態 API `setModelConfigByLabelForConversation` を直接呼び出して `Low ↔ Medium ↔ High` を切り替えます。
+- **1/3 セル幅ヒステリシスラチェット**：各境界に 1/3 幅のバッファを設け、素早い操作では約 70ms で吸着しつつ往復時のチラつきを防ぎます。
+- **メニュー常時展開**：外側の Radix Popover / Base UI による `setIsOpen(false)` を遮断し、モデル変更やドラッグ時に閉じたり入力欄へフォーカスが移ったりするのを防ぎます。
 
-### 5. デュアルスタイル物理適応レンダリングエンジン
-- **Codex スタイル** (`Gemini 4 Argon`, `Gemini 3.8 Flash`):
-  - ハロー光彩の円形ノブと、軌道を横切る 22 個の黄金比スターダスト粒子。
-  - High 段階で深紫の星雲グラデーションと光のスイープ、紫のネオン発光を展開。
-- **Claude Code スタイル** (`Claude Opus 5.5`, `Claude Sonnet 5.5`):
-  - 中央にくぼみを持つ 24×30px カプセルノブ。
-  - High 段階で専用の **6×60 Canvas ピクセル波スイープ**（1600ms 入場波＋スタンバイパルス）を発動。
-  - ダーク／ライトモードへのカラー自動適応。
-- **High レベル光彩フェード**：最高レベル到達時に淡い紫の光が約 0.4 秒間優しく広がって消えます。
-- **3D テキスト反転アニメーション**：レベル切り替え時に文字が立体的に上向き回転する洗練されたアニメーション。
+#### 2. パネルへのマウントと Orchestrator 対応
+- **配置先**：`[data-testid="model-selector-panel"]` の下部、`View Usage` 区切り線の上にある `.ces-ag-section` にマウントし、右上に現在のレベルを同期表示します。
+- **Orchestrator プランナー対応**：2.34.0 以降に対応し、`Orchestrator` 右側の第 2 階層プランナーサブメニューを残したまま第 3 階層のレベルサブメニューを遮断します。ヘッダーに `· <プランナー名>` を表示し、末尾のレベル語のみ着色して `Extra High` は `Extra` に短縮表示しつつ、メイン一覧とは別にレベルを記憶します。
+- **単一レベルモデルのロック**：`GPT-OSS 120B` のような固定レベルモデルでは自動で `.is-locked` と `aria-disabled="true"` に切り替わります。
 
-### 6. 右クリック／長押し独立設定パネル
-- スライダー上を **右クリック**（タッチ端末では 500ms 長押し）で設定パネル（`.ces-set`）を呼び出し、`localStorage` に即時保存：
-  - **アニメーション効果**：`フルアニメーション`（デフォルト · 加減速追従＋スターダスト）/ `高速アニメーション`（~70ms 吸着）/ `シンプル`（即座切り替え）。
-  - **目盛り表示**：`白で強調`（デフォルト）/ `通常色` / `非表示`。
-  - **診断とリセット**：直近200件のログをJSONでコピー／デフォルトに戻す。  
-    
-  ![Plugins](../assets/Plugins.png) 
+#### 3. View Usage 300ms ホバー遅延とフォーカス枠除去
+- **300ms ホバー遅延**：IDE Webview の `main.js` 内にある `View Usage` コンポーネントへ `{delay: 300}` を注入し、Base UI / Floating UI の `restMs` / `delay.open` 閾値を標準 100ms から 300ms に引き上げています。
+- **離脱リセットと瞬時ロック**：ターゲット要素の `pointerleave` とキャプチャ層の `pointerout` / `pointerover` を組み合わせ、`isDispatchingSynthetic` ロックで 300ms タイマー発火時の同期ウィンドウ内だけ合成イベントを許可することで、再入場ごとに確実に再計測します。
+- **フォーカス枠の除去**：`rootEl` に `tabindex="-1"` を設定して `FocusScope` の自動フォーカスを防ぎ、`.ces-root` と `.ces-ag-section` 配下の `:focus` / `:focus-visible` / `:focus-within` に `outline: none !important` と `user-select: none !important` を適用し、`unmountActiveSection` 時に `blur()` を呼びます。
 
----
+#### 4. 描画パラメーターと設定保存
+- **Codex スタイル**：光彩付き円形ノブと軌道を横切る 22 個の黄金比スターダスト粒子を備え、High 時は深紫の星雲グラデーションと約 0.4s の光彩フェードアウトを発動します。
+- **Claude Code スタイル**：中央に縦溝を持つ 24×30px カプセルノブを備え、High 時は 1600ms の入場波と待機パルスを含む 6×60 Canvas ピクセルドットマトリクス波を描画します。High から離れるかモデルを変えると自動で RAF を停止します。
+- **設定の永続化**：`.ces-set` パネルの変更は `localStorage["ag.codexEffortSlider.settings.v1"]` へ即時保存されてウィンドウ間で同期され、診断エクスポートでは直近 200 件の JSON トレースを出力します。
 
-## ローカル開発、オフラインプレビュー、ユニットテスト
+</details>
 
-### 1. テストスイートの実行
-物理エンジン、Fiber 状態解析、エッジケースを検証するテストスイート：
+<details>
+<summary><b>ローカル開発・オフラインプレビュー・ユニットテスト</b></summary>
+
+#### 1. 自動テストの実行
 ```bash
 npm test
 ```
-**8 つのテストスイート**：
-- `✓ 1.` 目盛り換算と 1/3 ラチェット (`pctFromIndex` / `indexFromPct` / `detentTargetIndex`)
-- `✓ 2.` 3段階レベル（Low/Medium/High）エネルギー・色彩・22粒子マッピング
-- `✓ 3.` ノブ幾何補正と収束物理エンジン (`knobOffsetOf` / `motionStep`)
-- `✓ 4.` ラベル解析と React Fiber コンテキスト抽出 (`parseModelLabel` / `readAntigravityFiberContext`)
-- `✓ 5.` ドラッグ中の即時切り替え（`pointerdown` + `pointermove`）
-- `✓ 6.` Claude モデル認識、3段階マッピング、ドットマトリクス波
-- `✓ 7.` フォーカス枠線排除と View Usage 0.3s 遅延
-- `✓ 8.` View Usage 誤展開防止および再入場タイマーリセット
+**カバーしている 8 つのテストスイート**：
+- `✓ 1.` 目盛り換算と 1/3 境界ヒステリシスラチェット：`pctFromIndex` / `indexFromPct` / `detentTargetIndex`
+- `✓ 2.` Antigravity 3 段階モデル `Low / Medium / High` のエネルギー・配色・22 粒子マッピング
+- `✓ 3.` ノブの幾何補正とオーバーシュートしない物理収束：`knobOffsetOf` / `motionStep`
+- `✓ 4.` Antigravity モデルラベル解析と React Fiber コンテキスト抽出：`parseModelLabel` / `readAntigravityFiberContext`
+- `✓ 5.` ドラッグ中の境界即時切り替え：`pointerdown` + `pointermove` で `pointerup` を待たずに反映
+- `✓ 6.` Claude モデル識別・3 段階マッピング・Ultracode ドットマトリクス波・即時切り替え
+- `✓ 7.` フォーカス枠除去 `outline: none !important` / `tabindex='-1'` と View Usage 0.3s 遅延
+- `✓ 8.` View Usage 300ms 誤展開防止と再入場時のタイマーリセット検証
 
-### 2. オフラインプレビューの生成とデモ構築
-Antigravity を起動せずにブラウザ上で本物と同じ挙動を確認できます：
+#### 2. オフラインプレビューとデモサイト構築
+Antigravity を開かずにブラウザー上でそのまま操作感を試せます：
 ```bash
-npm run preview     # プレビュー生成 (preview/panel.html)
-npm run build:demo  # GitHub Pages デモ生成 (dist/index.html)
+npm run preview     # スタンドアロンプレビュー preview/panel.html を生成
+npm run build:demo  # GitHub Pages 向け静的デモ dist/index.html をビルド
 ```
-**`preview/panel.html`** または **`dist/index.html`** を開いてください。
+実行後、ブラウザーで **`preview/panel.html`** または **`dist/index.html`** を開いてください。
+
+</details>
 
 ---
 

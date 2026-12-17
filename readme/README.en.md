@@ -10,7 +10,7 @@
   <a href="./README.fr.md">Français</a>
 </p>
 
-[![Version](https://img.shields.io/badge/version-1.4.0-blue.svg)](../package.json)
+[![Version](https://img.shields.io/badge/version-1.5.3-blue.svg)](../package.json)
 [![License](https://img.shields.io/badge/license-MIT-green.svg)](../LICENSE)
 [![Tests](https://img.shields.io/badge/tests-23%20passed-success.svg)](../test/client.test.mjs)
 [![Platform](https://img.shields.io/badge/platform-Antigravity%20Desktop%20%7C%20Antigravity%20IDE-purple.svg)](https://antigravity.google/)
@@ -53,15 +53,15 @@ Neon posted on 2026.11.18:
 ## Quick Installation and Usage
 
 > [!NOTE]
-> ### Native Plugin Hosting & Dual-Track Self-Healing Architecture
-> - **Verified Supported Versions**: Antigravity Desktop **2.36.0** (compatible with 2.32.1), Antigravity IDE **2.9.0**.
-> - **Install Once, Auto-Update**: The core plugin is hosted in the native plugin directory, while Desktop and IDE only receive a lightweight **external dynamic loader**. On startup, the client silently checks GitHub Releases every 12 hours, verifies SHA-256, writes the update to disk automatically, and prompts a one-click restart/reload via **Antigravity Native Notifications** (no need to repack `app.asar`).
-> - **Auto-Repair After Official Updates**: Immune to being overwritten by Antigravity client auto-updates. If an Antigravity update wipes the bootstrapper, the built-in hook automatically re-injects the patch in the background at the start of a new conversation and prompts a restart to recover.
-> - **Configurable Settings**: Right-click the slider area to open the settings panel, where you can toggle "Auto Check", configure a "Mirror Prefix" (e.g., `https://gh-proxy.com/`), or click "Check for Updates Now".
+> ### Native Plugin Hosting
+> - **Verified Supported Versions**: Antigravity Desktop **2.41.1**, backwards-compatible down to 2.32.1+; Antigravity IDE **2.9.0**.
+> - **Install Once, Auto-Update**: The plugin lives in the native plugin directory, while Desktop and IDE only get a lightweight **external dynamic loader**. On startup, the client silently checks GitHub Releases every 12 hours, verifies SHA-256, writes updates to disk, and prompts a one-click restart or reload via **Antigravity Native Notifications** without repacking `app.asar`.
+> - **Auto-Repair After Official Updates**: Survives Antigravity auto-updates. If an official update wipes the loader, the built-in hook re-injects the patch in the background at the start of a new conversation and prompts a restart.
+> - **Configurable Settings**: Right-click the slider to open the settings panel, toggle Auto Check, set a mirror prefix such as `https://gh-proxy.com/`, or click Check for Updates Now.
 
-### Method 1: One-Line Online Install (Recommended · No Repo Clone Required)
+### Method 1: One-Line Online Install · Recommended
 
-**Windows (PowerShell):**
+**Windows PowerShell:**
 ```powershell
 irm https://github.com/LLYSH-HANNARI/antigravity-Codex-Claude-effort-slider/releases/latest/download/install.ps1 | iex
 ```
@@ -75,95 +75,88 @@ $env:AG_SLIDER_MIRROR="https://gh-proxy.com/"; irm https://gh-proxy.com/https://
 curl -fsSL https://github.com/LLYSH-HANNARI/antigravity-Codex-Claude-effort-slider/releases/latest/download/install.sh | sh
 ```
 
-### Method 2: Standalone Windows GUI Installer (`.exe` · Zero Node.js Dependency)
-Download **`ag-effort-slider-windows-x86_64.exe`** from [GitHub Releases](https://github.com/LLYSH-HANNARI/antigravity-Codex-Claude-effort-slider/releases/latest) and double-click to open the Chinese GUI management panel (one-click install/repair, check for updates, full uninstall).
-> **Tip**: As an independently compiled open-source `.exe` without a commercial code-signing certificate, Windows SmartScreen may show a warning on first launch—simply click "More info → Run anyway".
+### Method 2: Standalone Windows GUI Installer
+Download **`ag-effort-slider-windows-x86_64.exe`** from [GitHub Releases](https://github.com/LLYSH-HANNARI/antigravity-Codex-Claude-effort-slider/releases/latest) and double-click to open the Chinese GUI manager for one-click install, repair, update checks, and full uninstall.
+> **Tip**: Because this open-source `.exe` is compiled without a commercial code-signing certificate, Windows SmartScreen may warn on first launch. Click "More info → Run anyway" to proceed.
 
-### Method 3: Offline Compact Archive or Source Double-Click Install
-Download and extract **`antigravity-effort-slider-windows-x64.zip`** from Releases (or clone this repo), then double-click **[`install.cmd`](../install.cmd)** in the root directory:
-1. Automatically deploys the plugin to `~/.gemini/config/plugins/antigravity-effort-slider/` and injects the dynamic bootstrapper (you may delete the downloaded archive and temporary folder after installation).
-2. To completely uninstall and restore official original files, double-click **[`uninstall.cmd`](../uninstall.cmd)** (or click "Full Uninstall & Restore" in the GUI installer); local slider preferences will be preserved.
+### Method 3: Offline Archive or Source Double-Click Install
+Download and extract **`antigravity-effort-slider-windows-x64.zip`** from Releases, or clone this repo, then double-click **[`install.cmd`](../install.cmd)** in the root directory:
+1. Deploys the plugin to `~/.gemini/config/plugins/antigravity-effort-slider/` and injects the dynamic loader. You can delete the downloaded zip and temp folder once installed.
+2. To uninstall completely and restore original official files, double-click **[`uninstall.cmd`](../uninstall.cmd)** or click "Full Uninstall & Restore" in the GUI installer. Local slider preferences are kept.
 
-### Method 4: Runtime CDP Hot Injection Only (Zero File Modifications, For Dev & Debug)
-If you do not want to alter files on disk, execute while Antigravity is running:
+### Method 4: Runtime CDP Hot Injection
+If you prefer not to modify `app.asar` on disk, run this while Antigravity is open for dev and debugging:
 ```bash
 npm run inject
 ```
-To uninstall runtime injection:
+To remove the runtime injection:
 ```bash
 npm run eject
 ```
 
 ---
 
-## Core Feature Matrix
+## What It Does
 
-### 1. Drag & Switch · Instant Response Without Mouse Release
-- **Seamless `pointermove` Event Penetration**: Once the thumb crosses a detent boundary during dragging, it immediately synchronizes with Antigravity's internal conversation state API `setModelConfigByLabelForConversation`. Freely toggle across `Low ↔ Medium ↔ High` without releasing the pointer.
-- **1/3 Cell Hysteresis Detent**: A 1/3-cell buffer zone eliminates boundary flickering and provides a snappy ~70ms magnetic snapping feel.
-- **Persistent Menu State**: Completely prevents outer Radix Popover / Base UI dismissal (`setIsOpen(false)`), avoiding focus hijacking by the prompt textarea.
+- **Drag to switch without letting go**: Adds a reasoning effort slider at the bottom of the model picker. Drag past a level boundary and it takes effect right away without jittering at the edge. The menu stays open while you drag or pick another model, so you do not have to keep reopening it.
+- **Two tailored themes for Gemini and Claude**: Picking a Gemini model shows a Codex-style glowing dot slider with drifting stardust and a purple High-tier glow. Picking a Claude model switches to a Claude Code-style capsule slider with a pixel dot-matrix wave on High. Both adapt to light and dark modes with a 3D flip on the level label.
+- **Per-model memory and Orchestrator support**: Works with the Orchestrator planner and remembers separate effort levels for Orchestrator planners and same-named models in the main list. Single-tier models automatically grey out and lock the slider so you cannot trigger them by mistake.
+- **Small quality-of-life fixes**: Passing your mouse over `View Usage` will no longer pop open its submenu instantly—it now waits 0.3 seconds before opening. Opening the menu also no longer draws a stray focus ring around the slider.
+- **Right-click for quick settings**: **Right-click** the slider or long-press on touchscreens to open settings. Switch between Full, Fast, and Simple animations, adjust tick marks, toggle auto-updates, set a GitHub mirror, copy diagnostic logs, or reset to defaults.
 
-### 2. Deep Menu Interlocking & Ambient Docking
-- **Dedicated Bottom Slider Row**: Seamlessly anchors the dedicated reasoning effort slider (`.ces-ag-section`) right below the model list and above `View Usage` in Antigravity's model selector popup (`[data-testid="model-selector-panel"]`), dynamically syncing level labels (`Low` / `Medium` / `High`).
-- **Click Model Without Closing Popover**: Clicking any model row in the list (e.g. `Gemini 4 Argon` ↔ `Claude Sonnet 5.5`) keeps the menu open, immediately re-anchoring the slider to that model's supported effort levels.
-- **Deep Orchestrator Planner Adaptation (2.34.0+)**: Preserves the secondary planner submenu on the right of `Orchestrator` (`Gemini 4 Neon` / `Gemini 4 Argon` / `Claude Opus 5.5`) while suppressing the 3rd-level effort submenu; clicking any planner keeps the main menu open, automatically switches the bottom slider's Codex/Claude theme, and displays `· <Planner Name>` in the header; both the main row and trigger button highlight only the trailing effort keyword according to the palette (`Extra High` is compactly shown as `Extra`), and Orchestrator planners remember effort levels independently from same-named models in the main list.
-- **Disabled State for Single-tier Models**: Models with only one preset tier (e.g., `GPT-OSS 120B (Medium)`) are gracefully dimmed and locked (`.is-locked` / `aria-disabled="true"`).
+![Plugins](../assets/Plugins.png)
 
-### 3. View Usage 0.3s (300ms) Hover Prevention Delay
-- **Accidental Trigger Defense**: In the IDE Webview reverse proxy, `{delay: 300}` is injected into the `View Usage` component in `main.js`, upgrading the Base UI / Floating UI sub-menu hover delay (`restMs`) from default 100ms to 300ms.
-- **Multi-layer Pointer Exit Detection**: Conforms strictly to W3C DOM Events by attaching target-level `pointerleave` listeners to the trigger, complemented by capture-level bubbling `pointerout` and `pointerover` handlers on the panel container.
-- **Synthetic Dispatch Isolation Lock**: Employs an `isDispatchingSynthetic` lock window, releasing synthetic hover only for the exact timer execution tick and resetting immediately after.
+<details>
+<summary><b>Technical Details</b></summary>
 
-### 4. Zero Radix / Base UI Focus Outline Artifacts
-- **Block Auto Focus**: Sets slider root `tabindex="-1"`, preventing Radix Popover / Base UI `FocusScope` from auto-focusing on the slider during popup opening.
-- **Pristine Borderless Styling**: Enforces `outline: none !important; user-select: none !important;` across all pseudo-classes (`:focus`, `:focus-visible`, `:focus-within`) for `.ces-root` and `.ces-ag-section`, eliminating rectangle selection boxes.
-- **Clean Active Blur**: Automatically calls `blur()` on active elements when the section unmounts.
+#### 1. Instant Drag Response & Hysteresis
+- **Immediate `pointermove` switching**: Crossing a detent boundary during a drag directly calls Antigravity's internal session API `setModelConfigByLabelForConversation`, switching across `Low ↔ Medium ↔ High` without waiting for `pointerup`.
+- **1/3-cell hysteresis detent**: A 1/3-cell buffer at each boundary prevents edge flicker and snaps cleanly in ~70ms on quick flicks.
+- **Persistent popover**: Intercepts `setIsOpen(false)` from outer Radix Popover / Base UI so switching models or dragging never closes the menu or loses focus to the prompt box.
 
-### 5. Dual-Style Physics Adaptive Rendering Engine
-- **Codex Style** (`Gemini 4 Argon`, `Gemini 3.8 Flash`):
-  - Glowing halo thumb with 22 golden-ratio stardust particles traveling through filled track.
-  - Deep purple nebula gradient with sweeping light bar and purple neon glow on High tier.
-- **Claude Code Style** (`Claude Opus 5.5`, `Claude Sonnet 5.5`):
-  - 24×30px Capsule thumb with central vertical notch.
-  - Native 3-tier (`Low / Medium / High`), with High tier activating an exclusive **6×60 Canvas pixel dot-matrix sweeping wave** (1600ms right-to-left wave front + standby pulse).
-  - Palette auto-adaptation for Dark/Light modes: violet wash and bright purple dots on dark; smooth wash and mosaic tiles on light.
-- **High Tier Ambient Flash**: Fades out a subtle translucent purple light burst upon reaching High level (~0.4s).
-- **3D Text Flip Animation**: Uniform vertical flip text animation when switching effort levels across all models.
+#### 2. Panel Mounting & Orchestrator Support
+- **Mount target**: Injects `.ces-ag-section` at the bottom of `[data-testid="model-selector-panel"]` above the `View Usage` divider, syncing the active tier in the top-right label.
+- **Orchestrator planner support**: Supports 2.34.0+, keeping the 2nd-level planner submenu beside `Orchestrator` while blocking the 3rd-level effort submenu. Shows `· <Planner Name>` in the header, highlights only the trailing tier keyword with `Extra High` shortened to `Extra`, and stores planner levels separately from main-list models.
+- **Single-tier lock**: Fixed-tier models like `GPT-OSS 120B` automatically enter `.is-locked` and `aria-disabled="true"`.
 
-### 6. Right-Click / Long-Press Independent Configuration Panel
-- **Right-click** on the slider (or long-press 500ms on touchscreens) to summon settings (`.ces-set`), saved in `localStorage["ag.codexEffortSlider.settings.v1"]`:
-  - **Animation Mode**: `Full` (Default, continuous chasing + stardust fade-in) / `Fast` (Snaps across 1/3 detents · ~70ms) / `Simple` (Instant snap).
-  - **Tick Points**: `Bright White` (Default) / `Muted Track Color` / `Hidden`.
-  - **Diagnostics & Reset**: Copy recent 200 interaction trace records as JSON and restore defaults.  
-    
-  ![Plugins](../assets/Plugins.png) 
+#### 3. View Usage 300ms Hover Delay & Focus Ring Cleanup
+- **300ms hover delay**: Injects `{delay: 300}` into the `View Usage` component inside IDE Webview `main.js`, raising the Base UI / Floating UI `restMs` / `delay.open` threshold from 100ms to 300ms.
+- **Exit reset & transient lock**: Combines target `pointerleave` with capture-phase `pointerout` / `pointerover` listeners and an `isDispatchingSynthetic` lock that only allows synthetic events during the 300ms timer callback window, resetting the timer on every re-entry.
+- **Focus outline removal**: Sets `tabindex="-1"` on `rootEl` to block `FocusScope` auto-focus, applies `outline: none !important` and `user-select: none !important` across `:focus`, `:focus-visible`, and `:focus-within` for `.ces-root` and `.ces-ag-section`, and calls `blur()` on `unmountActiveSection`.
 
----
+#### 4. Rendering Parameters & Persistence
+- **Codex style**: Glowing circular thumb with 22 golden-ratio stardust particles across the filled track, deep purple nebula gradient on High, and a ~0.4s purple flash fade-out.
+- **Claude Code style**: 24×30px capsule thumb with a center vertical groove and a 6×60 Canvas pixel dot-matrix sweep on High with a 1600ms wave front and idle pulse, automatically pausing RAF when leaving High or switching models.
+- **Settings persistence**: The `.ces-set` panel writes live to `localStorage["ag.codexEffortSlider.settings.v1"]` across windows, and diagnostics export the last 200 interaction events as JSON.
 
-## Local Development, Offline Preview and Unit Testing
+</details>
 
-### 1. Run Automated Test Suite
-Equipped with a comprehensive unit test suite validating physics, Fiber state parsing, and edge cases:
+<details>
+<summary><b>Local Development, Offline Preview & Unit Tests</b></summary>
+
+#### 1. Run Automated Tests
 ```bash
 npm test
 ```
-**8 Test Suites Covered**:
-- `✓ 1.` Detent calculation and 1/3 hysteresis ratchet (`pctFromIndex` / `indexFromPct` / `detentTargetIndex`)
-- `✓ 2.` Antigravity 3-tier models (`Low / Medium / High`) energy, palette, and 22 stardust mapping
-- `✓ 3.` Thumb geometric inset and continuous non-overshoot physics convergence (`knobOffsetOf` / `motionStep`)
-- `✓ 4.` Antigravity label parsing and React Fiber context extraction (`parseModelLabel` / `readAntigravityFiberContext`)
-- `✓ 5.` Immediate level switching during dragging (`pointerdown` + `pointermove` without waiting for `pointerup`)
-- `✓ 6.` Claude model recognition, native 3-tier mapping, and Ultracode dot-matrix wave
-- `✓ 7.` Focus outline elimination (`outline: none !important` / `tabindex='-1'`) and View Usage 0.3s delay
-- `✓ 8.` View Usage 0.3s (300ms) hover protection and re-entry timer reset verification
+**8 test suites covered**:
+- `✓ 1.` Detent math and 1/3 hysteresis ratchet: `pctFromIndex` / `indexFromPct` / `detentTargetIndex`
+- `✓ 2.` Antigravity 3-tier `Low / Medium / High` energy, palette, and 22-stardust mapping
+- `✓ 3.` Thumb geometric inset and non-overshoot physics convergence: `knobOffsetOf` / `motionStep`
+- `✓ 4.` Antigravity model label parsing and React Fiber context extraction: `parseModelLabel` / `readAntigravityFiberContext`
+- `✓ 5.` Instant boundary switching while dragging: `pointerdown` + `pointermove` without waiting for `pointerup`
+- `✓ 6.` Claude model detection, native 3-tier mapping, Ultracode dot-matrix wave, and instant switching
+- `✓ 7.` Focus outline removal `outline: none !important` / `tabindex='-1'` and View Usage 0.3s delay
+- `✓ 8.` View Usage 300ms hover protection and re-entry timer reset verification
 
-### 2. Generate Offline Preview & Demo Site Build
-Test the authentic experience directly in any modern browser without opening Antigravity:
+#### 2. Offline Preview & Demo Build
+Try the full slider interactions in any modern browser without opening Antigravity:
 ```bash
 npm run preview     # Generates standalone offline preview at preview/panel.html
 npm run build:demo  # Builds GitHub Pages static demo bundle into dist/index.html
 ```
-Open **`preview/panel.html`** or **`dist/index.html`** in your browser.
+Open **`preview/panel.html`** or **`dist/index.html`** directly in your browser.
+
+</details>
 
 ---
 

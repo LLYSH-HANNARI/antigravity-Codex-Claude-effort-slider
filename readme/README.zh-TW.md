@@ -10,7 +10,7 @@
   <a href="./README.fr.md">Français</a>
 </p>
 
-[![Version](https://img.shields.io/badge/version-1.4.0-blue.svg)](../package.json)
+[![Version](https://img.shields.io/badge/version-1.5.3-blue.svg)](../package.json)
 [![License](https://img.shields.io/badge/license-MIT-green.svg)](../LICENSE)
 [![Tests](https://img.shields.io/badge/tests-23%20passed-success.svg)](../test/client.test.mjs)
 [![Platform](https://img.shields.io/badge/platform-Antigravity%20Desktop%20%7C%20Antigravity%20IDE-purple.svg)](https://antigravity.google/)
@@ -53,15 +53,15 @@ Neon於26.11.18發布：
 ## 快速安裝與使用
 
 > [!NOTE]
-> ### 原生外掛託管與雙軌自癒架構
-> - **當前已驗證支援版本**：Antigravity 桌面端 **2.36.0**（相容 2.32.1）、Antigravity IDE **2.9.0**。
-> - **一次安裝，自動更新**：外掛主體託管於原生外掛目錄，Desktop 與 IDE 僅注入輕量**外置動態載入器**。用戶端啟動時每 12 小時靜默檢查 GitHub Release，校驗 SHA-256 後自動落盤更新，並透過 **Antigravity 原生通知**提醒一鍵重新啟動／重新載入生效（無需重打包 `app.asar`）。
+> ### 原生外掛託管
+> - **當前已驗證支援版本**：Antigravity 桌面端 **2.41.1**，向下相容 2.32.1+；Antigravity IDE **2.9.0**。
+> - **一次安裝，自動更新**：外掛主體託管於原生外掛目錄，Desktop 與 IDE 僅注入輕量**外置動態載入器**。用戶端啟動時每 12 小時靜默檢查 GitHub Release，校驗 SHA-256 後自動落盤更新，並透過 **Antigravity 原生通知**提醒一鍵重新啟動或重新載入生效，無需重打包 `app.asar`。
 > - **官方更新自動修復**：不受 Antigravity 用戶端自動更新覆蓋。若 Antigravity 更新沖掉了引導器，內建的鉤子會在新對話開始時自動在背景重新注入補丁並提醒重新啟動恢復。
-> - **設定可控**：右鍵點擊滑條區域開啟設定面板，可隨時開關「自動檢查」、配置「鏡像加速前綴」（如 `https://gh-proxy.com/`）或點擊「立即檢查更新」。
+> - **設定可控**：右鍵點擊滑條區域開啟設定面板，可隨時開關「自動檢查」、填寫如 `https://gh-proxy.com/` 的鏡像加速前綴，或點擊「立即檢查更新」。
 
-### 方式一：一行線上安裝（推薦 · 無需複製倉庫）
+### 方式一：一行線上安裝 · 推薦
 
-**Windows (PowerShell)：**
+**Windows PowerShell：**
 ```powershell
 irm https://github.com/LLYSH-HANNARI/antigravity-Codex-Claude-effort-slider/releases/latest/download/install.ps1 | iex
 ```
@@ -75,17 +75,17 @@ $env:AG_SLIDER_MIRROR="https://gh-proxy.com/"; irm https://gh-proxy.com/https://
 curl -fsSL https://github.com/LLYSH-HANNARI/antigravity-Codex-Claude-effort-slider/releases/latest/download/install.sh | sh
 ```
 
-### 方式二：獨立 Windows 圖形安裝器（`.exe` · 零 Node.js 依賴）
-前往 [GitHub Releases](https://github.com/LLYSH-HANNARI/antigravity-Codex-Claude-effort-slider/releases/latest) 下載 **`ag-effort-slider-windows-x86_64.exe`**，按兩下即可開啟中文安裝管理面板（一鍵安裝／修復、檢查更新、完全解除安裝）。
+### 方式二：獨立 Windows 圖形安裝器
+前往 [GitHub Releases](https://github.com/LLYSH-HANNARI/antigravity-Codex-Claude-effort-slider/releases/latest) 下載 **`ag-effort-slider-windows-x86_64.exe`**，按兩下即可開啟中文安裝管理面板，支援一鍵安裝、修復、檢查更新與完全解除安裝。
 > **提示**：開源獨立編譯的 `.exe` 未購買商業程式碼簽章憑證，首次執行若彈出 Windows SmartScreen 攔截提示，點擊「更多資訊 → 仍要執行」即可。
 
-### 方式三：離線精簡壓縮包或源碼按兩下安裝
-從 Releases 下載 **`antigravity-effort-slider-windows-x64.zip`** 解壓縮後（或複製本倉庫），按兩下根目錄下的 **[`install.cmd`](../install.cmd)**：
-1. 自動部署外掛到 `~/.gemini/config/plugins/antigravity-effort-slider/` 並注入動態引導器（安裝完成後可刪除下載的壓縮包與暫存目錄）。
-2. 如需徹底解除安裝並還原官方原版檔案，按兩下 **[`uninstall.cmd`](../uninstall.cmd)**（或在圖形安裝器中點擊「完全解除安裝還原」），本地滑條偏好設定將保留。
+### 方式三：離線壓縮包或源碼按兩下安裝
+從 Releases 下載 **`antigravity-effort-slider-windows-x64.zip`** 解壓縮，或直接複製本倉庫後，按兩下根目錄下的 **[`install.cmd`](../install.cmd)**：
+1. 自動部署外掛到 `~/.gemini/config/plugins/antigravity-effort-slider/` 並注入動態引導器，安裝完成後即可刪除下載的壓縮包與暫存目錄。
+2. 如需徹底解除安裝並還原官方原版檔案，按兩下 **[`uninstall.cmd`](../uninstall.cmd)** 或在圖形安裝器中點擊「完全解除安裝還原」，本地滑條偏好設定會保留。
 
-### 方式四：僅運行期 CDP 熱注入（零檔案修改，開發除錯用）
-如果不希望修改磁碟上的 `app.asar`，可在 Antigravity 運行時執行：
+### 方式四：僅運行期 CDP 熱注入
+如果不希望修改磁碟上的 `app.asar`，可在 Antigravity 運行時直接熱注入，適合開發除錯：
 ```bash
 npm run inject
 ```
@@ -96,74 +96,67 @@ npm run eject
 
 ---
 
-## 核心特性矩陣
+## 功能介紹
 
-### 1. 拖拽即切 · 免放手即時響應
-- **`pointermove` 階段穿透即切**：拖拽滑塊途中一旦跨過檔位邊界，**在滑動事件階段即刻同步調用 Antigravity 底層會話狀態介面 `setModelConfigByLabelForConversation`**，無需等待放開滑鼠或抬起指標即可在 `Low ↔ Medium ↔ High` 之間無級切換。
-- **1/3 格寬遲滯棘輪（Hysteresis Detent）**：在各檔位交界處設定 1/3 格寬遲滯緩衝區，快速撥動時 ~70ms 順滑吸附，拖拽往返時杜絕臨界跳閃。
-- **保持功能表常開**：完全阻斷外層 Radix Popover / Base UI 觸發的 `setIsOpen(false)` 自動關閉，也不被輸入框搶奪焦點。
+- **拖到哪就切到哪，不用放手**：在模型選擇功能表底部加了一條「推理等級」滑條，左右拖過檔位邊界就會立刻生效，手感跟手且不會在臨界點亂跳。拖動滑條或在上方切換模型時，功能表會保持開啟，不用反覆點開。
+- **Gemini / Claude 兩套專屬皮膚與動效**：選 Gemini 系列時顯示 Codex 風格的圓點滑條，帶星塵流光和 High 檔紫色光暈；選 Claude 系列時自動切換為 Claude Code 風格的膠囊滑條，切到 High 檔會觸發像素點陣波紋。兩套風格都自動適配亮色與暗色主題，切檔時文字也會跟著立體翻轉。
+- **多模型與 Orchestrator 各自記檔**：支援 Orchestrator 規劃器，規劃器和主列表裡的同名模型會各自獨立記住上次選的檔位；如果當前選中的模型本身只有一個固定檔位，滑條會自動變灰鎖定，防止誤觸。
+- **順手修了幾個小彆扭**：滑鼠路過 `View Usage` 不會一碰就彈出子功能表打斷操作，需要停留 0.3 秒才展開；開啟功能表時滑條周圍也不會再出現一圈多餘的焦點外框。
+- **右鍵滑條隨時調偏好**：在滑條上**按右鍵**或觸控長按即可開啟設定面板，支援在完整、快速、簡潔三檔動畫間切換，也能調整刻度點顯示、開關自動更新、填寫 GitHub 鏡像加速，以及一鍵複製診斷日誌或恢復預設。
 
-### 2. 模型面板深度聯動與無縫常駐
-- **底部常駐滑條區**：在 Antigravity 模型選擇功能表（`[data-testid="model-selector-panel"]`）底部、`View Usage` 分割線上方無縫掛載專屬「推理等級」滑條行（`.ces-ag-section`），右上角醒目同步當前檔位（`Low` / `Medium` / `High`）。
-- **點擊模型不關彈窗 + 上下聯動**：在上方模型列表點擊切換任意模型（如 `Gemini 4 Argon` ↔ `Claude Sonnet 5.5`）時，自動攔截外層功能表關閉，即時更新當前選中模型並將底部滑條同步到該模型支援的可用推理檔位。
-- **Orchestrator 規劃器深度適配（2.34.0+）**：保留 `Orchestrator` 右側二級規劃器子功能表（`Gemini 4 Neon` / `Gemini 4 Argon` / `Claude Opus 5.5`）並屏蔽第 3 級檔位子功能表；點擊任意規劃器保持主功能表常開、底部滑條自動切換 Codex/Claude 主題並在標題欄顯示 `· <規劃器名稱>`，主行與觸發按鈕僅末尾檔位詞按色板醒目著色（`Extra High` 緊湊顯示為 `Extra`），且 Orchestrator 規劃器與主列表同名模型各自獨立記憶檔位。
-- **單檔位模型自動置灰鎖定**：當選中僅支援單一固定檔位的模型（如 `GPT-OSS 120B (Medium)`）時，滑條自動進入置灰鎖定態（`.is-locked` / `aria-disabled="true"`）。
+![Plugins](../assets/Plugins.png)
 
-### 3. View Usage 0.3s (300ms) 停留防誤觸與多輪狀態隔離
-- **防誤觸展開延遲**：在擴充反向代理中，對 Antigravity IDE 的 Webview `main.js` 中 `View Usage` 元件注入 `{delay: 300}` 屬性，將底層 Base UI / Floating UI 的子選單停留懸停閾值（`restMs` / `delay.open`）從預設 100ms 調整為 300ms。
-- **全鏈路多維離開狀態監聽**：依據 W3C DOM Events 規範，在 View Usage 目標元素上直接註冊目標級 `pointerleave` 監聽，並在面板捕獲層監聽冒泡的 `pointerout`（`!trigger.contains(ev.relatedTarget)`）與 `pointerover`（移向非 View Usage 元素時即時重置），徹底解決由於 `pointerleave` 不冒泡導致的狀態駐留缺陷。
-- **移出再次移入嚴格重置**：引入 `isDispatchingSynthetic` 瞬態鎖，僅在 300ms 定時器回呼執行派發合成事件的毫秒級同步視窗內放行；派發完成後立即恢復未授權狀態，確保後續每一次真正的滑鼠移入均嚴格重新計算 0.3 秒停留延遲，杜絕秒開。
+<details>
+<summary><b>技術實現細節</b></summary>
 
-### 4. 徹底消除 Radix / Base UI 焦點外框
-- **阻斷自動聚焦**：將推理條 `rootEl` 的 `tabindex` 設為 `-1`，阻斷 Radix Popover / Base UI `FocusScope` 在彈窗開啟時自動尋找 Tabbable 元素聚焦到滑條的行為。
-- **純淨無外框樣式**：為 `.ces-root`、`.ces-ag-section` 及其全部子元素在 `:focus`、`:focus-visible`、`:focus-within` 偽類下強制注入 `outline: none !important; outline-width: 0 !important;` 以及 `user-select: none !important;`，徹底消除任何矩形外框醒目提示與文字選中，僅保留 High 檔尊貴紫色微光。
-- **卸載主動脫焦**：在面板卸載（`unmountActiveSection`）時主動清理活動聚焦元素（`blur()`），確保下次開窗時狀態完全乾淨。
+#### 1. 滑動響應與遲滯防抖
+- **`pointermove` 階段即時切檔**：拖拽經過檔位邊界時，直接調用 Antigravity 底層會話狀態介面 `setModelConfigByLabelForConversation`，無需等待 `pointerup` 放手即可在 `Low ↔ Medium ↔ High` 間切換。
+- **1/3 格寬遲滯棘輪**：各檔位交界處保留 1/3 格寬緩衝帶，快速撥動約 70ms 吸附到位，往返拖拽不跳閃。
+- **保持功能表常開**：攔截外層 Radix Popover / Base UI 觸發的 `setIsOpen(false)`，避免切模型或拖拽時關閉彈窗或被輸入框搶佔焦點。
 
-### 5. 雙風格物理自適應渲染引擎
-- **Codex風格**（`Gemini 4 Argon`、`Gemini 3.8 Flash`）：
-  - 圓鈕光暈滑塊，22 顆黃金分割星塵從右向左橫穿已填充軌道。
-  - High 檔激活深紫星雲漸變與掃掠流光，外框呈現紫色霓虹微光。
-- **Claude Code風格**（`Claude Opus 5.5`、`Claude Sonnet 5.5`）：
-  - 24×30px Capsule 膠囊滑塊帶中心垂直凹槽。
-  - 原生 3 檔（`Low / Medium / High`），切到 `High` 檔時立即激活專屬 **6×60 Canvas 像素點陣抖動掃掠波**（1600ms 從右向左入場波前 + 待機脈衝，離開 High 檔或切換模型時自動掛起 RAF 節約效能）。
-  - 調色盤自適應明暗模式：暗色採用紫羅蘭底暈與亮紫點陣（`#c4b5fd` / `#a78bfa`）；淺色採用平滑底暈與馬賽克方塊。
-- **High 檔微光光斑淡出**：滑動至最高檔後，檔位文字閃爍出一個柔和的半透明紫色微光光斑並平滑淡出（約 0.4 秒）。
-- **全模型立體文字翻轉動效**：Argon / Flash / Claude 在檔位切換時均具備統一的向上翻轉立體文字動效，視覺體驗絲滑一致。
+#### 2. 模型面板掛載與 Orchestrator 適配
+- **掛載位置**：注入到 `[data-testid="model-selector-panel"]` 底部、`View Usage` 分割線上方的 `.ces-ag-section` 區域，右上角同步顯示當前檔位。
+- **Orchestrator 規劃器適配**：適配 2.34.0 及以上版本，保留 `Orchestrator` 右側二級規劃器子功能表並屏蔽第 3 級檔位子功能表；標題欄同步顯示 `· <規劃器名稱>`，主行與觸發按鈕僅末尾檔位詞著色，其中 `Extra High` 緊湊顯示為 `Extra`，並與主列表同名模型獨立記憶檔位。
+- **單檔位鎖定**：遇到像 `GPT-OSS 120B` 這類單一固定檔位模型時，自動進入 `.is-locked` 與 `aria-disabled="true"` 鎖定態。
 
-### 6. 按右鍵 / 長按獨立設定面板
-- 在滑條區域 **按右鍵**（或觸控長按 500ms）即可呼出設定面板（`.ces-set`），所有設定即時寫入 `localStorage["ag.codexEffortSlider.settings.v1"]` 並跨視窗同步：
-  - **動畫效果**：`完整動畫`（預設，勻變速追趕 + 星塵漸亮）/ `快速動畫`（撥過 1/3 即切檔 · ~70ms 快速吸附）/ `簡潔動畫`（無過渡直接跳檔）。
-  - **已到達檔位的刻度點**：`亮白顯示`（預設）/ `與未到達同色` / `隱藏`。
-  - **診斷與重設**：支援一鍵複製最近 200 條互動診斷軌跡（JSON）與恢復預設設定。  
-    
-  ![Plugins](../assets/Plugins.png) 
+#### 3. View Usage 300ms 防誤觸與焦點框清除
+- **300ms 懸停延遲**：在 IDE Webview `main.js` 中為 `View Usage` 元件注入 `{delay: 300}`，將 Base UI / Floating UI 的 `restMs` / `delay.open` 懸停閾值從預設 100ms 提高到 300ms。
+- **離開重置與瞬態鎖**：在目標元素註冊 `pointerleave`，配合捕獲層 `pointerout` / `pointerover` 監聽，並透過 `isDispatchingSynthetic` 瞬態鎖限制僅在 300ms 定時器回呼的同步視窗內放行合成事件，確保每次移出再移入都重新計時。
+- **消除焦點外框**：將 `rootEl` 的 `tabindex` 設為 `-1` 阻斷 `FocusScope` 自動聚焦；為 `.ces-root`、`.ces-ag-section` 及其子元素的 `:focus` / `:focus-visible` / `:focus-within` 注入 `outline: none !important` 與 `user-select: none !important`；面板卸載執行 `unmountActiveSection` 時主動調用 `blur()`。
 
----
+#### 4. 雙主題渲染參數與設定儲存
+- **Codex 風格**：圓鈕光暈滑塊配 22 顆黃金分割星塵橫穿已填充軌道，High 檔啟用深紫星雲漸變、掃掠流光及約 0.4s 紫色微光光斑淡出。
+- **Claude Code 風格**：24×30px 膠囊滑塊帶中心垂直凹槽，High 檔啟用 6×60 Canvas 像素點陣抖動掃掠波，包含 1600ms 入場波前與待機脈衝，離開 High 檔或切換模型時自動掛起 RAF。
+- **設定持久化**：`.ces-set` 設定面板即時寫入 `localStorage["ag.codexEffortSlider.settings.v1"]` 並跨視窗同步，診斷匯出包含最近 200 條 JSON 格式的互動軌跡。
 
-## 本地開發、離線預覽與單元測試
+</details>
 
-### 1. 運行自動化測試套件
-專案配備了完整的自動化單元測試，全面涵蓋演算法、物理引擎、雙緩衝解析與互動防禦：
+<details>
+<summary><b>本地開發、離線預覽與單元測試</b></summary>
+
+#### 1. 運行自動化測試套件
 ```bash
 npm test
 ```
 **8 大測試套件涵蓋範圍**：
-- `✓ 1.` 刻度換算與 1/3 跨邊界遲滯棘輪 (`pctFromIndex` / `indexFromPct` / `detentTargetIndex`)
-- `✓ 2.` Antigravity 三檔模型 (`Low / Medium / High`) 能量、色彩與 22 顆星塵映射
-- `✓ 3.` 圓鈕幾何內縮換算與連續物理引擎無過衝收斂 (`knobOffsetOf` / `motionStep`)
-- `✓ 4.` Antigravity 模型標籤解析與 React Fiber 上下文提取 (`parseModelLabel` / `readAntigravityFiberContext`)
-- `✓ 5.` 拖動滑條跨邊界即時切檔（`pointerdown` + `pointermove` 無需等待 `pointerup` 放手）
+- `✓ 1.` 刻度換算與 1/3 跨邊界遲滯棘輪：`pctFromIndex` / `indexFromPct` / `detentTargetIndex`
+- `✓ 2.` Antigravity 三檔模型 `Low / Medium / High` 的能量、色彩與 22 顆星塵映射
+- `✓ 3.` 圓鈕幾何內縮換算與連續物理引擎無過衝收斂：`knobOffsetOf` / `motionStep`
+- `✓ 4.` Antigravity 模型標籤解析與 React Fiber 上下文提取：`parseModelLabel` / `readAntigravityFiberContext`
+- `✓ 5.` 拖動滑條跨邊界即時切檔：`pointerdown` + `pointermove` 無需等待 `pointerup` 放手
 - `✓ 6.` Claude 模型識別、原生三檔映射、Ultracode 像素點陣抖動引擎與跨邊界即切
-- `✓ 7.` 推理條無焦點外框（`outline: none !important` / `tabindex='-1'`）與 View Usage 0.3s 停留展開延遲
-- `✓ 8.` View Usage 0.3s (300ms) 停留展開防誤觸及移出後再次移入重新計時驗證
+- `✓ 7.` 推理條無焦點外框 `outline: none !important` / `tabindex='-1'` 與 View Usage 0.3s 停留展開延遲
+- `✓ 8.` View Usage 300ms 停留展開防誤觸，以及移出後再次移入重新計時驗證
 
-### 2. 生成離線預覽與展示站點構建
-無需開啟 Antigravity，即可在任意現代瀏覽器中體驗與真實客戶端完全一致的雙樣式互動與特效：
+#### 2. 生成離線預覽與展示站點構建
+無需開啟 Antigravity，即可在瀏覽器中體驗完整互動與特效：
 ```bash
 npm run preview     # 生成獨立離線預覽頁面 preview/panel.html
 npm run build:demo  # 構建輸出 GitHub Pages 靜態展示產物至 dist/index.html
 ```
 執行後在瀏覽器中直接開啟 **`preview/panel.html`** 或 **`dist/index.html`** 即可。
+
+</details>
 
 ---
 

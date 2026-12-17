@@ -10,7 +10,7 @@
   <a href="./README.fr.md">Français</a>
 </p>
 
-[![Version](https://img.shields.io/badge/version-1.4.0-blue.svg)](../package.json)
+[![Version](https://img.shields.io/badge/version-1.5.3-blue.svg)](../package.json)
 [![License](https://img.shields.io/badge/license-MIT-green.svg)](../LICENSE)
 [![Tests](https://img.shields.io/badge/tests-23%20passed-success.svg)](../test/client.test.mjs)
 [![Platform](https://img.shields.io/badge/platform-Antigravity%20Desktop%20%7C%20Antigravity%20IDE-purple.svg)](https://antigravity.google/)
@@ -53,15 +53,15 @@ Neon 2026.11.18 게시:
 ## 빠른 설치 및 사용 방법
 
 > [!NOTE]
-> ### 네이티브 플러그인 호스팅 및 듀얼 트랙 자가 치유 아키텍처
-> - **현재 검증된 지원 버전**: Antigravity 데스크톱 **2.36.0**(2.32.1 호환), Antigravity IDE **2.9.0**.
-> - **한 번 설치로 자동 업데이트**: 플러그인 본체는 네이티브 플러그인 디렉터리에 호스팅되며, Desktop과 IDE에는 가벼운 **외부 동적 로더**만 주입됩니다. 클라이언트 시작 시 12시간마다 GitHub Release를 조용히 확인하여 SHA-256 검증 후 자동으로 디스크에 업데이트를 저장하고, **Antigravity 네이티브 알림**을 통해 원클릭 재시작/리로드 적용을 안내합니다(`app.asar` 재패키징 불필요).
-> - **공식 업데이트 후 자동 복구**: Antigravity 클라이언트 자동 업데이트에 의해 덮어쓰이지 않습니다. 만약 Antigravity 업데이트로 부트로더가 지워지더라도 내장 훅이 새 대화가 시작될 때 백그라운드에서 패치를 자동으로 다시 주입하고 재시작 복구를 안내합니다.
-> - **유연한 설정 제어**: 슬라이더 영역을 우클릭해 설정 패널을 열면 '자동 확인' 켜기/끄기, '미러 가속 접두사'(예: `https://gh-proxy.com/`) 설정 또는 '지금 업데이트 확인'을 언제든 실행할 수 있습니다.
+> ### 네이티브 플러그인 호스팅
+> - **검증된 지원 버전**: Antigravity 데스크톱 **2.41.1**, 2.32.1 이상 하위 호환; Antigravity IDE **2.9.0**.
+> - **한 번 설치로 자동 업데이트**: 플러그인 본체는 네이티브 플러그인 폴더에 두고 Desktop과 IDE에는 가벼운 **외부 동적 로더**만 넣습니다. 실행 시 12시간마다 GitHub Release를 조용히 확인해 SHA-256 검증 후 업데이트를 저장하고, **Antigravity 네이티브 알림**으로 원클릭 재시작이나 리로드를 안내합니다. `app.asar`를 다시 패키징할 필요가 없습니다.
+> - **공식 업데이트 후 자동 복구**: Antigravity 자동 업데이트에 덮어쓰이지 않습니다. 업데이트로 로더가 지워져도 새 대화를 시작할 때 내장 훅이 백그라운드에서 패치를 다시 넣고 재시작을 알려줍니다.
+> - **간편한 설정 제어**: 슬라이더를 우클릭해 설정 패널을 열면 자동 확인 켜기/끄기, `https://gh-proxy.com/` 같은 미러 접두사 입력, 지금 업데이트 확인을 언제든 사용할 수 있습니다.
 
-### 방법 1: 한 줄 온라인 설치 (권장 · 저장소 복제 불필요)
+### 방법 1: 한 줄 온라인 설치 · 권장
 
-**Windows (PowerShell):**
+**Windows PowerShell:**
 ```powershell
 irm https://github.com/LLYSH-HANNARI/antigravity-Codex-Claude-effort-slider/releases/latest/download/install.ps1 | iex
 ```
@@ -75,17 +75,17 @@ $env:AG_SLIDER_MIRROR="https://gh-proxy.com/"; irm https://gh-proxy.com/https://
 curl -fsSL https://github.com/LLYSH-HANNARI/antigravity-Codex-Claude-effort-slider/releases/latest/download/install.sh | sh
 ```
 
-### 방법 2: 독립형 Windows GUI 설치 프로그램 (`.exe` · Node.js 의존성 없음)
-[GitHub Releases](https://github.com/LLYSH-HANNARI/antigravity-Codex-Claude-effort-slider/releases/latest)에서 **`ag-effort-slider-windows-x86_64.exe`**를 다운로드해 더블클릭하면 중국어 GUI 관리 패널이 열립니다(원클릭 설치/복구, 업데이트 확인, 완전 제거).
-> **팁**: 상용 코드 서명 인증서가 없는 오픈소스 독립 빌드 `.exe`이므로 첫 실행 시 Windows SmartScreen 경고가 뜰 수 있습니다. '추가 정보 → 실행'을 클릭하면 됩니다.
+### 방법 2: 독립형 Windows GUI 설치 프로그램
+[GitHub Releases](https://github.com/LLYSH-HANNARI/antigravity-Codex-Claude-effort-slider/releases/latest)에서 **`ag-effort-slider-windows-x86_64.exe`**를 받아 더블클릭하면 중국어 GUI 관리 패널이 열리며 원클릭 설치, 복구, 업데이트 확인, 완전 제거를 지원합니다.
+> **팁**: 상용 코드 서명 없이 빌드된 오픈소스 `.exe`라서 첫 실행 시 Windows SmartScreen 경고가 뜰 수 있습니다. '추가 정보 → 실행'을 누르면 됩니다.
 
-### 방법 3: 오프라인 경량 압축 파일 또는 소스 더블클릭 설치
-Releases에서 **`antigravity-effort-slider-windows-x64.zip`**을 다운로드해 압축을 풀거나(또는 본 저장소 복제) 루트 디렉터리의 **[`install.cmd`](../install.cmd)**를 더블클릭합니다:
-1. `~/.gemini/config/plugins/antigravity-effort-slider/`에 플러그인을 자동 배포하고 동적 부트로더를 주입합니다(설치 완료 후 다운로드한 압축 파일과 임시 폴더는 삭제 가능).
-2. 완전히 제거하고 공식 원본 파일로 복원하려면 **[`uninstall.cmd`](../uninstall.cmd)**를 더블클릭하세요(또는 GUI 설치 프로그램에서 '완전 제거 및 복원' 클릭). 로컬 슬라이더 설정은 유지됩니다.
+### 방법 3: 오프라인 압축 파일 또는 소스 더블클릭 설치
+Releases에서 **`antigravity-effort-slider-windows-x64.zip`**을 풀어주거나 저장소를 복제한 뒤 루트 폴더의 **[`install.cmd`](../install.cmd)**를 더블클릭하세요:
+1. `~/.gemini/config/plugins/antigravity-effort-slider/`에 플러그인을 배치하고 동적 로더를 주입합니다. 설치가 끝나면 내려받은 압축 파일과 임시 폴더는 지워도 됩니다.
+2. 완전히 제거하고 공식 원본 파일로 되돌리려면 **[`uninstall.cmd`](../uninstall.cmd)**를 더블클릭하거나 GUI 설치 프로그램에서 '완전 제거 및 복원'을 누르세요. 로컬 슬라이더 설정은 유지됩니다.
 
-### 방법 4: 런타임 CDP 핫 인젝션만 사용 (파일 수정 없음, 개발/디버깅용)
-디스크 파일을 건드리지 않고 실행 중에만 테스트하려면:
+### 방법 4: 런타임 CDP 핫 인젝션
+디스크의 `app.asar`를 건드리지 않고 개발·디버깅할 때 Antigravity 실행 중 아래 명령을 쓰면 됩니다:
 ```bash
 npm run inject
 ```
@@ -96,74 +96,67 @@ npm run eject
 
 ---
 
-## 핵심 기능 매트릭스
+## 주요 기능
 
-### 1. 손을 떼지 않고 즉각 반응하는 무단 드래그 전환
-- **`pointermove` 단계 관통 제어**: 슬라이더를 드래그하는 도중 경계를 넘어서는 즉시 Antigravity 내부 세션 상태 API `setModelConfigByLabelForConversation`를 호출합니다. 마우스 버튼을 놓을 필요 없이 `Low ↔ Medium ↔ High`를 유연하게 오갑니다.
-- **1/3 너비 히스테리시스 래칫**: 단계 경계면에 1/3 너비 완충 영역을 설정하여 약 70ms의 부드러운 스냅감을 구현하고 떨림을 방지합니다.
-- **메뉴가 닫히지 않고 상시 유지**: 외부 Radix Popover / Base UI의 `setIsOpen(false)` 자동 닫힘을 완전히 차단합니다.
+- **손을 떼지 않고 드래그로 바로 전환**: 모델 선택 메뉴 아래에 '추론 단계' 슬라이더가 생깁니다. 경계를 넘기는 순간 바로 적용되고 경계에서 떨리지 않습니다. 슬라이더를 끌거나 위에서 다른 모델을 골라도 메뉴가 닫히지 않아 한 번에 고르기 편합니다.
+- **Gemini / Claude 두 가지 전용 테마와 효과**: Gemini 모델을 고르면 별가루와 High 단계 보라색 광채가 도는 Codex 스타일 원형 슬라이더가, Claude 모델을 고르면 High 단계에서 픽셀 도트 파동이 퍼지는 Claude Code 스타일 캡슐 슬라이더가 자동으로 적용됩니다. 라이트·다크 모드에 맞춰 색이 바뀌고 단계 텍스트도 입체적으로 넘어갑니다.
+- **모델별·Orchestrator별 단계 기억**: Orchestrator 플래너를 지원하며 플래너와 메인 목록의 같은 이름 모델이 각각 마지막 단계를 따로 기억합니다. 고정 단계 하나만 지원하는 모델은 슬라이더가 자동으로 회색 잠금 처리되어 오작동을 막습니다.
+- **자잘한 불편함까지 정리**: 마우스가 `View Usage`를 스쳐 지나갈 때 하위 메뉴가 바로 튀어나와 방해하지 않고 0.3초 머물러야 열립니다. 메뉴를 열 때 슬라이더 둘레에 생기던 불필요한 포커스 외곽선도 없앴습니다.
+- **우클릭으로 바로 여는 설정 패널**: 슬라이더 위에서 **우클릭**하거나 터치 화면에서 길게 누르면 설정 패널이 열립니다. 전체·빠름·간단 3단계 애니메이션 전환, 눈금 점 표시 변경, 자동 업데이트와 GitHub 미러 설정, 진단 로그 복사 및 초기화를 지원합니다.
 
-### 2. 모델 패널과의 깊은 연동
-- **전용 하단 슬라이더**: 모델 선택 팝업(`[data-testid="model-selector-panel"]`)의 최하단에 전용 추론 슬라이더(`.ces-ag-section`)를 자연스럽게 결합하여 현재 단계(`Low` / `Medium` / `High`)를 보여줍니다.
-- **팝업 닫힘 없는 모델 변경**: 목록에서 다른 모델(`Gemini 4 Argon` ↔ `Claude Sonnet 5.5`)을 클릭해도 메뉴가 닫히지 않고 즉시 해당 모델의 추론 슬라이더로 재배치됩니다.
-- **Orchestrator 플래너 심층 대응 (2.34.0+)**: `Orchestrator` 오른쪽 2단계 플래너 하위 메뉴(`Gemini 4 Neon` / `Gemini 4 Argon` / `Claude Opus 5.5`)를 유지하면서 3단계 등급 하위 메뉴를 차단합니다. 임의의 플래너를 클릭해도 메인 메뉴는 열린 상태를 유지하며, 하단 슬라이더는 자동으로 Codex/Claude 테마로 전환되고 제목 표시줄에 `· <플래너 이름>`이 표시됩니다. 메인 행과 트리거 버튼은 끝부분의 등급 단어만 색상 팔레트에 맞춰 강조 표시되며(`Extra High`는 `Extra`로 간결하게 표시), Orchestrator 플래너와 메인 목록의 동명 모델은 각각 독립적으로 등급을 기억합니다.
-- **단일 단계 모델 비활성화**: 고정 단계를 가진 모델(`GPT-OSS 120B (Medium)`) 선택 시 자동으로 비활성화 잠금 상태가 됩니다.
+![Plugins](../assets/Plugins.png)
 
-### 3. View Usage 0.3초(300ms) 호버 오작동 방지
-- **오동작 방지 딜레이**: IDE Webview 프록시에서 `main.js`의 `View Usage` 컴포넌트에 `{delay: 300}` 속성을 주입하여 서브 메뉴 오픈 시간을 100ms에서 300ms로 늘립니다.
-- **W3C 표준 다차원 퇴장 감지**: 타깃 레벨 `pointerleave` 리스너와 캡처 레벨의 버블링 `pointerout` / `pointerover`를 체계적으로 연동.
-- **합성 이벤트 격리 잠금**: 타이머 콜백 순간에만 합성 이벤트를 통과시키는 안전 잠금 메커니즘을 적용.
+<details>
+<summary><b>기술 구현 상세</b></summary>
 
-### 4. Radix / Base UI 포커스 외곽선 완벽 제거
-- **자동 포커스 차단**: 슬라이더 루트에 `tabindex="-1"`을 주입하여 메뉴 오픈 시 외곽선 포커싱을 방지.
-- **깔끔한 무테 스타일**: `:focus`, `:focus-visible`, `:focus-within`에 `outline: none !important; user-select: none !important;`를 강제 적용.
-- **언마운트 시 자동 블러**: 패널 제거 시 `blur()`를 호출하여 깔끔한 상태를 유지.
+#### 1. 즉시 드래그 반응과 히스테리시스 제어
+- **`pointermove` 단계 즉시 전환**: 드래그 중 경계를 넘으면 `pointerup`을 기다리지 않고 Antigravity 내부 세션 상태 API `setModelConfigByLabelForConversation`을 직접 호출해 `Low ↔ Medium ↔ High`를 전환합니다.
+- **1/3 칸 너비 히스테리시스 래칫**: 각 단계 경계에 1/3 너비 완충 구간을 두어 빠르게 튕길 때 약 70ms로 깔끔하게 달라붙고 경계 떨림을 막습니다.
+- **메뉴 열림 유지**: 바깥쪽 Radix Popover / Base UI의 `setIsOpen(false)` 호출을 가로채 모델 변경이나 드래그 중 팝업이 닫히거나 입력창에 포커스를 빼앗기지 않게 합니다.
 
-### 5. 듀얼 스타일 물리 렌더링 엔진
-- **Codex 스타일** (`Gemini 4 Argon`, `Gemini 3.8 Flash`):
-  - 후광 노브와 트랙을 가로지르는 22개의 황금비율 스타더스트 파티클.
-  - High 단계 도달 시 짙은 보라색 성운 그라데이션 및 네온 라이트.
-- **Claude Code 스타일** (`Claude Opus 5.5`, `Claude Sonnet 5.5`):
-  - 24×30px 캡슐 노브 디자인.
-  - High 단계 도달 시 전용 **6×60 Canvas 픽셀 도트 웨이브** 발동.
-  - 다크/라이트 모드 자동 색상 최적화.
-- **High 단계 은은한 빛 퍼짐 효과**: 최고 단계 도달 시 부드러운 보라색 빛이 약 0.4초간 번진 후 사라집니다.
-- **3D 텍스트 회전 애니메이션**: 단계 변경 시 글자가 입체적으로 위로 회전하는 자연스러운 연출.
+#### 2. 패널 마운트 및 Orchestrator 연동
+- **마운트 위치**: `[data-testid="model-selector-panel"]` 하단, `View Usage` 구분선 위 `.ces-ag-section` 영역에 붙이며 오른쪽 위에 현재 단계를 동기화합니다.
+- **Orchestrator 플래너 대응**: 2.34.0 이상을 지원하며 `Orchestrator` 오른쪽 2단계 플래너 하위 메뉴는 유지하고 3단계 등급 하위 메뉴만 차단합니다. 헤더에 `· <플래너 이름>`을 표시하고 끝 등급 단어만 색상 강조하며 `Extra High`는 `Extra`로 줄여 표시하고 메인 목록 모델과 단계를 따로 저장합니다.
+- **단일 단계 잠금**: `GPT-OSS 120B` 같은 고정 단계 모델은 자동으로 `.is-locked`와 `aria-disabled="true"` 잠금 상태로 전환됩니다.
 
-### 6. 우클릭 / 롱프레스 독립 설정 패널
-- 슬라이더 위에서 **우클릭**(터치 화면은 500ms 길게 누르기) 시 설정 패널(`.ces-set`) 호출:
-  - **애니메이션 속도**: `풀 애니메이션`(기본) / `빠른 애니메이션`(~70ms 스냅) / `단순 전환`.
-  - **눈금 표시**: `화이트 강조`(기본) / `동일 색상` / `숨김`.
-  - **진단 및 초기화**: 최근 200개 상호작용 로그 JSON 복사 / 기본값 복구.  
-    
-  ![Plugins](../assets/Plugins.png) 
+#### 3. View Usage 300ms 호버 지연 및 포커스 외곽선 제거
+- **300ms 호버 지연**: IDE Webview `main.js`의 `View Usage` 컴포넌트에 `{delay: 300}`을 주입해 Base UI / Floating UI의 `restMs` / `delay.open` 기준을 기본 100ms에서 300ms로 높였습니다.
+- **이탈 리셋 및 순간 잠금**: 대상 요소의 `pointerleave`와 캡처 단계 `pointerout` / `pointerover`를 함께 감시하고, `isDispatchingSynthetic` 잠금으로 300ms 타이머 콜백 동기 구간에서만 합성 이벤트를 통과시켜 재진입할 때마다 시간을 다시 잽니다.
+- **포커스 외곽선 제거**: `rootEl`에 `tabindex="-1"`을 넣어 `FocusScope` 자동 포커스를 막고 `.ces-root`, `.ces-ag-section` 및 하위 요소의 `:focus`, `:focus-visible`, `:focus-within`에 `outline: none !important`와 `user-select: none !important`를 적용하며, `unmountActiveSection` 시 `blur()`를 호출합니다.
 
----
+#### 4. 렌더링 파라미터 및 설정 저장
+- **Codex 스타일**: 후광 원형 노브와 채워진 트랙을 가로지르는 황금비율 별가루 22개를 렌더링하며, High 단계에서는 짙은 보라색 성운 그라데이션과 약 0.4s 보라색 잔광 페이드아웃이 동작합니다.
+- **Claude Code 스타일**: 중앙 세로 홈이 있는 24×30px 캡슐 노브를 쓰며 High 단계에서 1600ms 진입 파동과 대기 펄스로 구성된 6×60 Canvas 픽셀 도트 매트릭스 파동을 실행합니다. High에서 벗어나거나 모델을 바꾸면 RAF를 자동 중단합니다.
+- **설정 영구 저장**: `.ces-set` 패널 변경 사항은 `localStorage["ag.codexEffortSlider.settings.v1"]`에 즉시 기록되어 창 간 동기화되며, 진단 내보내기는 최근 200개 상호작용 기록을 JSON으로 복사합니다.
 
-## 로컬 개발, 오프라인 미리보기 및 테스트
+</details>
 
-### 1. 자동화 테스트 실행
-물리 엔진과 Fiber 상태 트리 파싱을 검증하는 8개 테스트 스위트:
+<details>
+<summary><b>로컬 개발, 오프라인 미리보기 및 단위 테스트</b></summary>
+
+#### 1. 자동화 테스트 실행
 ```bash
 npm test
 ```
-**8가지 테스트 스위트 검증**:
-- `✓ 1.` 눈금 계산 및 1/3 히스테리시스 래칫
-- `✓ 2.` Antigravity 3단계 모델 에너지 및 22개 파티클 매핑
-- `✓ 3.` 노브 기하학적 수렴 물리 엔진
-- `✓ 4.` 라벨 파싱 및 React Fiber 컨텍스트 추출
-- `✓ 5.` 드래그 도중 즉시 단계 전환
-- `✓ 6.` Claude 모델 식별 및 도트 매트릭스 웨이브
-- `✓ 7.` 포커스 외곽선 제거 및 View Usage 0.3초 딜레이
-- `✓ 8.` View Usage 오작동 방지 및 재진입 타이머 리셋
+**8개 테스트 스위트 검증 항목**:
+- `✓ 1.` 눈금 계산 및 1/3 경계 히스테리시스 래칫: `pctFromIndex` / `indexFromPct` / `detentTargetIndex`
+- `✓ 2.` Antigravity 3단계 모델 `Low / Medium / High` 에너지, 색상 및 별가루 22개 매핑
+- `✓ 3.` 노브 기하 보정 및 오버슈트 없는 물리 수렴: `knobOffsetOf` / `motionStep`
+- `✓ 4.` Antigravity 모델 라벨 파싱 및 React Fiber 컨텍스트 추출: `parseModelLabel` / `readAntigravityFiberContext`
+- `✓ 5.` 드래그 경계 즉시 단계 전환: `pointerdown` + `pointermove`로 `pointerup` 대기 없이 반영
+- `✓ 6.` Claude 모델 식별, 기본 3단계 매핑, Ultracode 도트 매트릭스 파동 및 즉시 전환
+- `✓ 7.` 포커스 외곽선 제거 `outline: none !important` / `tabindex='-1'` 및 View Usage 0.3s 지연
+- `✓ 8.` View Usage 300ms 호버 오작동 방지 및 재진입 타이머 리셋 검증
 
-### 2. 오프라인 미리보기 생성 및 데모 빌드
-Antigravity 실행 없이 브라우저에서 동일한 인터랙션을 체험할 수 있습니다:
+#### 2. 오프라인 미리보기 및 데모 사이트 빌드
+Antigravity를 열지 않고도 브라우저에서 전체 인터랙션을 바로 시험해 볼 수 있습니다:
 ```bash
-npm run preview     # preview/panel.html 생성
-npm run build:demo  # dist/index.html 정적 데모 사이트 생성
+npm run preview     # 독립형 오프라인 미리보기 preview/panel.html 생성
+npm run build:demo  # GitHub Pages 정적 데모 dist/index.html 빌드
 ```
-브라우저에서 **`preview/panel.html`** 또는 **`dist/index.html`**을 여십시오.
+실행 후 브라우저에서 **`preview/panel.html`** 또는 **`dist/index.html`**을 열어 확인하세요.
+
+</details>
 
 ---
 
