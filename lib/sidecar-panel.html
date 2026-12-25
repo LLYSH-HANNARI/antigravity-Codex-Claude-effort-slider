@@ -272,6 +272,10 @@
       gap: 6px;
     }
 
+    .seg-grid.cols-2 {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
     .seg-btn {
       appearance: none;
       border: 1px solid var(--row-border);
@@ -467,7 +471,7 @@
         <img class="brand-logo" src="/assets/logo.svg" alt="Effort Slider Logo" />
         <div>
           <div class="brand-title" data-i18n="panelTitle">推理等级滑条</div>
-          <div class="brand-sub" id="headerSub">v1.5.3</div>
+          <div class="brand-sub" id="headerSub">v1.6.0</div>
         </div>
       </div>
       <button type="button" class="btn is-ghost sm" id="refreshBtn" data-i18n="refresh">刷新</button>
@@ -485,8 +489,29 @@
 
         <div class="row col">
           <div class="row-info">
-            <div class="row-title" data-i18n="motionLabel">动画效果</div>
+            <div class="row-title" data-i18n="geminiStyleLabel">Gemini 滑条风格</div>
             <div class="row-desc" data-i18n="motionSyncDesc">修改后立即热同步至 Desktop 与 IDE 对话框滑条</div>
+          </div>
+          <div class="seg-grid cols-2" id="geminiStyleGroup">
+            <button type="button" class="seg-btn" data-key="geminiStyle" data-val="codex" data-i18n="geminiStyleCodex">经典 Codex</button>
+            <button type="button" class="seg-btn" data-key="geminiStyle" data-val="gemini" data-i18n="geminiStyleGemini">星穹</button>
+          </div>
+        </div>
+
+        <div class="row col">
+          <div class="row-info">
+            <div class="row-title" data-i18n="geminiThumbLabel">星穹按钮样式</div>
+          </div>
+          <div class="seg-grid" id="geminiThumbGroup">
+            <button type="button" class="seg-btn" data-key="geminiThumb" data-val="bridge-evo" data-i18n="geminiThumbBridge">双子拱桥</button>
+            <button type="button" class="seg-btn" data-key="geminiThumb" data-val="armillary-evo" data-i18n="geminiThumbArmillary">浑天仪</button>
+            <button type="button" class="seg-btn" data-key="geminiThumb" data-val="astrolabe-evo" data-i18n="geminiThumbAstrolabe">星盘</button>
+          </div>
+        </div>
+
+        <div class="row col">
+          <div class="row-info">
+            <div class="row-title" data-i18n="motionLabel">动画效果</div>
           </div>
           <div class="seg-grid" id="motionGroup">
             <button type="button" class="seg-btn" data-key="motion" data-val="full" data-i18n="motionFull">完整动画</button>
@@ -546,7 +571,7 @@
 
         <div class="row">
           <div class="row-info">
-            <div class="row-title"><span data-i18n="currentVersionPrefix">当前版本：</span><span id="currentVersionText">v1.5.3</span></div>
+            <div class="row-title"><span data-i18n="currentVersionPrefix">当前版本：</span><span id="currentVersionText">v1.6.0</span></div>
             <div class="row-desc" id="updateStatusDesc">...</div>
           </div>
           <button type="button" class="btn" id="checkUpdateBtn" data-i18n="checkUpdate">检查更新</button>
@@ -639,6 +664,13 @@
           refresh: "刷新",
           appearanceSection: "滑条外观设置",
           resetDefault: "恢复默认",
+          geminiStyleLabel: "Gemini 滑条风格",
+          geminiStyleCodex: "经典 Codex",
+          geminiStyleGemini: "星穹",
+          geminiThumbLabel: "星穹按钮样式",
+          geminiThumbBridge: "双子拱桥",
+          geminiThumbArmillary: "浑天仪",
+          geminiThumbAstrolabe: "星盘",
           motionLabel: "动画效果",
           motionSyncDesc: "修改后立即热同步至 Desktop 与 IDE 对话框滑条",
           motionFull: "完整动画",
@@ -714,6 +746,13 @@
           refresh: "重新整理",
           appearanceSection: "滑桿外觀設定",
           resetDefault: "恢復預設",
+          geminiStyleLabel: "Gemini 滑桿風格",
+          geminiStyleCodex: "經典 Codex",
+          geminiStyleGemini: "星穹",
+          geminiThumbLabel: "星穹按鈕樣式",
+          geminiThumbBridge: "雙子拱橋",
+          geminiThumbArmillary: "渾天儀",
+          geminiThumbAstrolabe: "星盤",
           motionLabel: "動畫效果",
           motionSyncDesc: "修改後立即熱同步至 Desktop 與 IDE 對話框滑桿",
           motionFull: "完整動畫",
@@ -789,6 +828,13 @@
           refresh: "Refresh",
           appearanceSection: "Appearance",
           resetDefault: "Reset",
+          geminiStyleLabel: "Gemini Slider Style",
+          geminiStyleCodex: "Classic Codex",
+          geminiStyleGemini: "Celestial",
+          geminiThumbLabel: "Celestial Thumb",
+          geminiThumbBridge: "Gemini Bridge",
+          geminiThumbArmillary: "Armillary",
+          geminiThumbAstrolabe: "Astrolabe",
           motionLabel: "Animation",
           motionSyncDesc: "Changes hot-sync immediately to Desktop & IDE sliders",
           motionFull: "Full",
@@ -864,6 +910,13 @@
           refresh: "更新",
           appearanceSection: "外観設定",
           resetDefault: "初期化",
+          geminiStyleLabel: "Gemini スライダー様式",
+          geminiStyleCodex: "クラシック Codex",
+          geminiStyleGemini: "星穹",
+          geminiThumbLabel: "星穹ノブ様式",
+          geminiThumbBridge: "双子アーチ橋",
+          geminiThumbArmillary: "渾天儀",
+          geminiThumbAstrolabe: "アストロラーベ",
           motionLabel: "アニメーション",
           motionSyncDesc: "変更は Desktop / IDE のスライダーに即時同期されます",
           motionFull: "フル",
@@ -939,6 +992,13 @@
           refresh: "새로고침",
           appearanceSection: "외관 설정",
           resetDefault: "초기화",
+          geminiStyleLabel: "Gemini 슬라이더 스타일",
+          geminiStyleCodex: "클래식 Codex",
+          geminiStyleGemini: "성궁 (星穹)",
+          geminiThumbLabel: "성궁 버튼 스타일",
+          geminiThumbBridge: "쌍둥이 아치교",
+          geminiThumbArmillary: "혼천의",
+          geminiThumbAstrolabe: "아스트롤라베",
           motionLabel: "애니메이션",
           motionSyncDesc: "변경 사항이 Desktop 및 IDE 슬라이더에 즉시 동기화됩니다",
           motionFull: "전체",
@@ -1014,6 +1074,13 @@
           refresh: "Actualiser",
           appearanceSection: "Apparence",
           resetDefault: "Réinit.",
+          geminiStyleLabel: "Style du curseur Gemini",
+          geminiStyleCodex: "Codex classique",
+          geminiStyleGemini: "Voûte céleste",
+          geminiThumbLabel: "Bouton céleste",
+          geminiThumbBridge: "Arche des Gémeaux",
+          geminiThumbArmillary: "Sphère armillaire",
+          geminiThumbAstrolabe: "Astrolabe",
           motionLabel: "Animation",
           motionSyncDesc: "Synchronisation immédiate vers Desktop & IDE",
           motionFull: "Complète",
@@ -1089,6 +1156,13 @@
           refresh: "Обновить",
           appearanceSection: "Внешний вид",
           resetDefault: "Сброс",
+          geminiStyleLabel: "Стиль слайдера Gemini",
+          geminiStyleCodex: "Классический Codex",
+          geminiStyleGemini: "Звёздный свод",
+          geminiThumbLabel: "Кнопка свода",
+          geminiThumbBridge: "Мост Близнецов",
+          geminiThumbArmillary: "Армиллярная сфера",
+          geminiThumbAstrolabe: "Астролябия",
           motionLabel: "Анимация",
           motionSyncDesc: "Изменения сразу применяются к слайдерам Desktop и IDE",
           motionFull: "Полная",
@@ -1199,7 +1273,9 @@
       }
 
       let state = {
-        version: "1.5.3",
+        version: "1.6.0",
+        geminiStyle: "codex",
+        geminiThumb: "bridge-evo",
         motion: "full",
         ticks: "highlight",
         autoUpdate: true,
@@ -1243,7 +1319,7 @@
 
       function renderAll() {
         renderTheme();
-        const ver = state.version || "1.5.3";
+        const ver = state.version || "1.6.0";
         $("headerSub").textContent = t("headerSub", { version: ver });
         $("currentVersionText").textContent = "v" + ver;
 
@@ -1323,6 +1399,8 @@
         if (!payload.reset) {
           Object.assign(state, payload);
         } else {
+          state.geminiStyle = "codex";
+          state.geminiThumb = "bridge-evo";
           state.motion = "full";
           state.ticks = "highlight";
         }
@@ -1446,7 +1524,7 @@
           } else if (result && result.status === "updated") {
             updateStatusHint = t("downloadedReady", { version: result.version });
           } else {
-            updateStatusHint = t("upToDate", { version: state.version || "1.5.3" });
+            updateStatusHint = t("upToDate", { version: state.version || "1.6.0" });
           }
         } catch (err) {
           updateStatusHint = t("checkFailed", { err: err && err.message ? err.message : t("networkError") });

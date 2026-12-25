@@ -193,8 +193,16 @@ fn run_cli(args: &[String]) -> i32 {
         "config" => {
             let mut st = state::load_state();
             if has_flag(args, "--reset-appearance") {
+                st.gemini_style = state::default_gemini_style();
+                st.gemini_thumb = state::default_gemini_thumb();
                 st.motion = state::default_motion();
                 st.ticks = state::default_ticks();
+            }
+            if let Some(gs) = arg_value(args, "--gemini-style") {
+                st.gemini_style = state::normalize_gemini_style(&gs).to_string();
+            }
+            if let Some(gt) = arg_value(args, "--gemini-thumb") {
+                st.gemini_thumb = state::normalize_gemini_thumb(&gt).to_string();
             }
             if let Some(m) = arg_value(args, "--motion") {
                 st.motion = state::normalize_motion(&m).to_string();
@@ -227,8 +235,8 @@ fn run_cli(args: &[String]) -> i32 {
                 println!("{}", serde_json::to_string(&st).unwrap_or_default());
             } else {
                 println!(
-                    "已保存配置: motion={}, ticks={}, autoUpdate={}, mirrorPrefix={}",
-                    st.motion, st.ticks, st.auto_update, st.mirror_prefix
+                    "已保存配置: geminiStyle={}, geminiThumb={}, motion={}, ticks={}, autoUpdate={}, mirrorPrefix={}",
+                    st.gemini_style, st.gemini_thumb, st.motion, st.ticks, st.auto_update, st.mirror_prefix
                 );
             }
             0

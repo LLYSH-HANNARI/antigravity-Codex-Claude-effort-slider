@@ -5,7 +5,7 @@
 //! - `GET /preload.js`: Antigravity sidecar_sdk 主题与鉴权桥接（缺失时自动兜底）
 //! - `GET /assets/<name>`: 插件静态资源（如 logo.svg，带路径穿越拦截）
 //! - `GET /api/state`: 读取当前 state.json、补丁状态与宿主亮/暗色主题
-//! - `POST /api/settings`: 修改 motion / ticks 或恢复默认（实时热同步到 Desktop/IDE）
+//! - `POST /api/settings`: 修改 geminiStyle / geminiThumb / motion / ticks 或恢复默认（实时热同步到 Desktop/IDE）
 //! - `POST /api/update/config`: 修改 autoUpdate / mirrorPrefix
 //! - `POST /api/update/check`: 立即检查并拉取 GitHub Release 更新
 //! - `POST /api/repair`: 一键修复引导器（保留共存插件）
@@ -271,9 +271,17 @@ pub fn handle_client_stream(mut stream: TcpStream, cfg: Arc<SidecarConfig>) {
             let parsed: Value = serde_json::from_slice(body_slice).unwrap_or_else(|_| json!({}));
             let mut st = state::load_state();
             if parsed.get("reset").and_then(|v| v.as_bool()) == Some(true) {
+                st.gemini_style = state::default_gemini_style();
+                st.gemini_thumb = state::default_gemini_thumb();
                 st.motion = state::default_motion();
                 st.ticks = state::default_ticks();
             } else {
+                if let Some(gs) = parsed.get("geminiStyle").and_then(|v| v.as_str()) {
+                    st.gemini_style = state::normalize_gemini_style(gs).to_string();
+                }
+                if let Some(gt) = parsed.get("geminiThumb").and_then(|v| v.as_str()) {
+                    st.gemini_thumb = state::normalize_gemini_thumb(gt).to_string();
+                }
                 if let Some(m) = parsed.get("motion").and_then(|v| v.as_str()) {
                     st.motion = state::normalize_motion(m).to_string();
                 }

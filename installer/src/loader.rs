@@ -255,11 +255,15 @@ pub fn build_desktop_main_patch(plugin_root: &Path, fallback_client_js: &str) ->
       try {{
         const raw = fs.readFileSync(getStatePath(), 'utf8');
         const parsed = JSON.parse(raw);
+        const geminiStyle = parsed.geminiStyle === 'gemini' ? 'gemini' : 'codex';
+        const geminiThumb = (parsed.geminiThumb === 'armillary-evo' || parsed.geminiThumb === 'astrolabe-evo') ? parsed.geminiThumb : 'bridge-evo';
         const motion = (parsed.motion === 'fast' || parsed.motion === 'quick') ? parsed.motion : 'full';
         const ticks = (parsed.ticks === 'dim' || parsed.ticks === 'hidden') ? parsed.ticks : 'highlight';
         return {{
           version: parsed.version || '{pkg_ver}',
           loaderVersion: parsed.loaderVersion || {ver},
+          geminiStyle,
+          geminiThumb,
           motion,
           ticks,
           autoUpdate: parsed.autoUpdate !== false,
@@ -276,6 +280,8 @@ pub fn build_desktop_main_patch(plugin_root: &Path, fallback_client_js: &str) ->
         return {{
           version: '{pkg_ver}',
           loaderVersion: {ver},
+          geminiStyle: 'codex',
+          geminiThumb: 'bridge-evo',
           motion: 'full',
           ticks: 'highlight',
           autoUpdate: true,
@@ -304,7 +310,7 @@ pub fn build_desktop_main_patch(plugin_root: &Path, fallback_client_js: &str) ->
 
     function broadcastStateChanged(st) {{
       const s = st || readStateSafe();
-      const fp = JSON.stringify({{ m: s.motion, t: s.ticks, a: s.autoUpdate, r: s.mirrorPrefix, l: s.lastCheckAt, p: s.pendingUpdateVersion, v: s.version }});
+      const fp = JSON.stringify({{ gs: s.geminiStyle, gt: s.geminiThumb, m: s.motion, t: s.ticks, a: s.autoUpdate, r: s.mirrorPrefix, l: s.lastCheckAt, p: s.pendingUpdateVersion, v: s.version }});
       if (fp === lastBroadcastStateJson) return;
       lastBroadcastStateJson = fp;
       broadcastToAllWindows('codex-slider:state-changed', s);
@@ -322,6 +328,8 @@ pub fn build_desktop_main_patch(plugin_root: &Path, fallback_client_js: &str) ->
           rawObj = {{
             version: '{pkg_ver}',
             loaderVersion: {ver},
+            geminiStyle: 'codex',
+            geminiThumb: 'bridge-evo',
             motion: 'full',
             ticks: 'highlight',
             autoUpdate: true,
@@ -335,8 +343,16 @@ pub fn build_desktop_main_patch(plugin_root: &Path, fallback_client_js: &str) ->
         }}
         if (cfg && typeof cfg === 'object') {{
           if (cfg.resetAppearance) {{
+            rawObj.geminiStyle = 'codex';
+            rawObj.geminiThumb = 'bridge-evo';
             rawObj.motion = 'full';
             rawObj.ticks = 'highlight';
+          }}
+          if (cfg.geminiStyle === 'codex' || cfg.geminiStyle === 'gemini') {{
+            rawObj.geminiStyle = cfg.geminiStyle;
+          }}
+          if (cfg.geminiThumb === 'bridge-evo' || cfg.geminiThumb === 'armillary-evo' || cfg.geminiThumb === 'astrolabe-evo') {{
+            rawObj.geminiThumb = cfg.geminiThumb;
           }}
           if (cfg.motion === 'full' || cfg.motion === 'fast' || cfg.motion === 'quick') {{
             rawObj.motion = cfg.motion;
@@ -713,11 +729,15 @@ pub fn build_ide_extension_patch(
       try {{
         const p = path.join(getPluginRoot(), 'state.json');
         const parsed = JSON.parse(fs.readFileSync(p, 'utf8'));
+        const geminiStyle = parsed.geminiStyle === 'gemini' ? 'gemini' : 'codex';
+        const geminiThumb = (parsed.geminiThumb === 'armillary-evo' || parsed.geminiThumb === 'astrolabe-evo') ? parsed.geminiThumb : 'bridge-evo';
         const motion = (parsed.motion === 'fast' || parsed.motion === 'quick') ? parsed.motion : 'full';
         const ticks = (parsed.ticks === 'dim' || parsed.ticks === 'hidden') ? parsed.ticks : 'highlight';
         return {{
           version: parsed.version || '{pkg_ver}',
           loaderVersion: parsed.loaderVersion || {ver},
+          geminiStyle,
+          geminiThumb,
           motion,
           ticks,
           autoUpdate: parsed.autoUpdate !== false,
@@ -733,6 +753,8 @@ pub fn build_ide_extension_patch(
         return {{
           version: '{pkg_ver}',
           loaderVersion: {ver},
+          geminiStyle: 'codex',
+          geminiThumb: 'bridge-evo',
           motion: 'full',
           ticks: 'highlight',
           autoUpdate: true,
@@ -751,7 +773,7 @@ pub fn build_ide_extension_patch(
     let lastIdeStateFp = '';
     function pushIdeStateChanged(st) {{
       const s = st || readStateSafe();
-      const fp = JSON.stringify({{ m: s.motion, t: s.ticks, a: s.autoUpdate, r: s.mirrorPrefix, l: s.lastCheckAt, p: s.pendingUpdateVersion, v: s.version }});
+      const fp = JSON.stringify({{ gs: s.geminiStyle, gt: s.geminiThumb, m: s.motion, t: s.ticks, a: s.autoUpdate, r: s.mirrorPrefix, l: s.lastCheckAt, p: s.pendingUpdateVersion, v: s.version }});
       if (fp === lastIdeStateFp) return;
       lastIdeStateFp = fp;
       const chunk = 'event: state-changed\ndata: ' + JSON.stringify(s) + '\n\n';
@@ -776,6 +798,8 @@ pub fn build_ide_extension_patch(
           rawObj = {{
             version: '{pkg_ver}',
             loaderVersion: {ver},
+            geminiStyle: 'codex',
+            geminiThumb: 'bridge-evo',
             motion: 'full',
             ticks: 'highlight',
             autoUpdate: true,
@@ -788,8 +812,16 @@ pub fn build_ide_extension_patch(
         }}
         if (cfg && typeof cfg === 'object') {{
           if (cfg.resetAppearance) {{
+            rawObj.geminiStyle = 'codex';
+            rawObj.geminiThumb = 'bridge-evo';
             rawObj.motion = 'full';
             rawObj.ticks = 'highlight';
+          }}
+          if (cfg.geminiStyle === 'codex' || cfg.geminiStyle === 'gemini') {{
+            rawObj.geminiStyle = cfg.geminiStyle;
+          }}
+          if (cfg.geminiThumb === 'bridge-evo' || cfg.geminiThumb === 'armillary-evo' || cfg.geminiThumb === 'astrolabe-evo') {{
+            rawObj.geminiThumb = cfg.geminiThumb;
           }}
           if (cfg.motion === 'full' || cfg.motion === 'fast' || cfg.motion === 'quick') {{
             rawObj.motion = cfg.motion;

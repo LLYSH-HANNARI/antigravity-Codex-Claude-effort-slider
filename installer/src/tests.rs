@@ -550,8 +550,8 @@ fn test_sidecar_http_auth_settings_sync_and_surgical_uninstall() {
     let r3 = send_http("GET /assets/..%2Fsecret HTTP/1.1\r\nHost: localhost\r\n\r\n");
     assert!(r3.starts_with("HTTP/1.1 400"));
 
-    // 3. POST /api/settings 修改 motion 与 ticks 并持久化到 state.json
-    let body = r#"{"motion":"fast","ticks":"dim"}"#;
+    // 3. POST /api/settings 修改 geminiStyle / geminiThumb / motion / ticks 并持久化到 state.json
+    let body = r#"{"geminiStyle":"gemini","geminiThumb":"astrolabe-evo","motion":"fast","ticks":"dim"}"#;
     let r4 = send_http(&format!(
         "POST /api/settings HTTP/1.1\r\nHost: localhost\r\nX-Sidecar-Token: tok-150\r\nContent-Length: {}\r\n\r\n{}",
         body.len(),
@@ -559,8 +559,13 @@ fn test_sidecar_http_auth_settings_sync_and_surgical_uninstall() {
     ));
     assert!(r4.starts_with("HTTP/1.1 200"));
     assert!(r4.contains(r#""motion":"fast""#));
-    assert_eq!(state::load_state().motion, "fast");
-    assert_eq!(state::load_state().ticks, "dim");
+    assert!(r4.contains(r#""geminiStyle":"gemini""#));
+    assert!(r4.contains(r#""geminiThumb":"astrolabe-evo""#));
+    let saved_st = state::load_state();
+    assert_eq!(saved_st.gemini_style, "gemini");
+    assert_eq!(saved_st.gemini_thumb, "astrolabe-evo");
+    assert_eq!(saved_st.motion, "fast");
+    assert_eq!(saved_st.ticks, "dim");
 
     // 4. POST /api/uninstall 精准卸载并保留其他第三方插件
     let r5 = send_http(
@@ -706,9 +711,10 @@ fn test_pending_update_cleanup_in_loader_sidecar_and_post_update_handoff() {
 
     let _guard = ENV_LOCK.lock().unwrap();
 
-    // 1. Desktop & IDE Loader v4 补丁均应包含 clearPendingUpdate 与启动/重启清理闭环
+    // 1. Desktop & IDE Loader v5 补丁均应包含 clearPendingUpdate 与启动/重启清理闭环
+    assert_eq!(LOADER_VERSION, 5);
     let desktop_main = loader::build_desktop_main_patch(Path::new("C:/tmp/plugin"), "console.log(1);");
-    assert_eq!(loader::parse_loader_version(&desktop_main), Some(4));
+    assert_eq!(loader::parse_loader_version(&desktop_main), Some(LOADER_VERSION));
     assert!(desktop_main.contains("cfg.clearPendingUpdate"));
     assert!(desktop_main.contains("clearPendingUpdateStateSafe()"));
 
@@ -718,7 +724,7 @@ fn test_pending_update_cleanup_in_loader_sidecar_and_post_update_handoff() {
         "console.log(1);",
     )
     .unwrap();
-    assert_eq!(loader::parse_loader_version(&ide_ext), Some(4));
+    assert_eq!(loader::parse_loader_version(&ide_ext), Some(LOADER_VERSION));
     assert!(ide_ext.contains("cfg.clearPendingUpdate"));
     assert!(ide_ext.contains("clearPendingUpdateStateSafe()"));
 
@@ -770,4 +776,43 @@ fn test_pending_update_cleanup_in_loader_sidecar_and_post_update_handoff() {
 
     env::remove_var("AG_SLIDER_PLUGIN_ROOT");
     let _ = fs::remove_dir_all(&tmp);
+}
+
+#[test]
+fn test_legacy_state_compat_and_gemini_loader_whitelist() {
+    // 1. 旧版 state.json（缺失 geminiStyle / geminiThumb）反序列化必须向后兼容并回退默认 codex / bridge-evo
+    let legacy_json = r#"{
+      "version": "1.5.2",
+      "loaderVersion": 4,
+      "motion": "full",
+      "ticks": "highlight",
+      "autoUpdate": true,
+      "checkIntervalHours": 12,
+      "mirrorPrefix": "",
+      "lastCheckAt": 1700000000
+    }"#;
+    let parsed: state::PluginState = serde_json::from_str(legacy_json).unwrap();
+    let normalized = state::normalize_state(parsed);
+    assert_eq!(normalized.gemini_style, "codex");
+    assert_eq!(normalized.gemini_thumb, "bridge-evo");
+    assert_eq!(normalized.motion, "full");
+    assert_eq!(normalized.ticks, "highlight");
+
+    // 2. 非法枚举值归一化回退至安全默认值
+    assert_eq!(state::normalize_gemini_style("gemini"), "gemini");
+    assert_eq!(state::normalize_gemini_style("unknown"), "codex");
+    assert_eq!(state::normalize_gemini_thumb("armillary-evo"), "armillary-evo");
+    assert_eq!(state::normalize_gemini_thumb("astrolabe-evo"), "astrolabe-evo");
+    assert_eq!(state::normalize_gemini_thumb("invalid"), "bridge-evo");
+
+    // 3. Desktop 与 IDE 两个 Loader 补丁均应包含 geminiStyle / geminiThumb 白名单与指纹广播键
+    let desktop_main = loader::build_desktop_main_patch(Path::new("C:/tmp/plugin"), "console.log(1);");
+    let ide_ext = loader::build_ide_extension_patch(Path::new("C:/tmp/plugin"), "console.log(1);", "Jx");
+    for patch in [&desktop_main, &ide_ext] {
+        assert!(patch.contains("cfg.geminiStyle === 'codex' || cfg.geminiStyle === 'gemini'"));
+        assert!(patch.contains("cfg.geminiThumb === 'bridge-evo' || cfg.geminiThumb === 'armillary-evo' || cfg.geminiThumb === 'astrolabe-evo'"));
+        assert!(patch.contains("gs: s.geminiStyle, gt: s.geminiThumb"));
+        assert!(patch.contains("rawObj.geminiStyle = 'codex';"));
+        assert!(patch.contains("rawObj.geminiThumb = 'bridge-evo';"));
+    }
 }

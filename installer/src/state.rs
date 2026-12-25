@@ -7,14 +7,22 @@ use std::time::{SystemTime, UNIX_EPOCH};
 
 use crate::paths;
 
-/// 当前动态引导器协议版本（v4：启动/重启自动清理已生效的 pendingUpdateVersion，支持 clearPendingUpdate 清理指令）
-pub const LOADER_VERSION: u32 = 4;
+/// 当前动态引导器协议版本（v5：同步 geminiStyle / geminiThumb 外观白名单与跨窗口状态指纹广播）
+pub const LOADER_VERSION: u32 = 5;
 
 /// 当前二进制内置打包的客户端版本号
 pub const BUNDLED_VERSION: &str = env!("CARGO_PKG_VERSION");
 
 /// 默认自动检查更新周期（小时）
 pub const DEFAULT_CHECK_INTERVAL_HOURS: u64 = 12;
+
+pub fn default_gemini_style() -> String {
+    "codex".to_string()
+}
+
+pub fn default_gemini_thumb() -> String {
+    "bridge-evo".to_string()
+}
 
 pub fn default_motion() -> String {
     "full".to_string()
@@ -26,6 +34,23 @@ pub fn default_ticks() -> String {
 
 pub fn default_check_interval_hours() -> u64 {
     DEFAULT_CHECK_INTERVAL_HOURS
+}
+
+/// 归一化 Gemini 滑条风格（"codex" | "gemini"）
+pub fn normalize_gemini_style(raw: &str) -> &'static str {
+    match raw.trim() {
+        "gemini" => "gemini",
+        _ => "codex",
+    }
+}
+
+/// 归一化星穹按钮样式（"bridge-evo" | "armillary-evo" | "astrolabe-evo"）
+pub fn normalize_gemini_thumb(raw: &str) -> &'static str {
+    match raw.trim() {
+        "armillary-evo" => "armillary-evo",
+        "astrolabe-evo" => "astrolabe-evo",
+        _ => "bridge-evo",
+    }
 }
 
 /// 归一化动画模式（"full" | "fast" | "quick"）
@@ -54,6 +79,12 @@ pub struct PluginState {
     pub version: String,
     /// 当前本地引导器协议版本
     pub loader_version: u32,
+    /// Gemini 滑条风格："codex"（默认经典样式）| "gemini"（星穹样式）
+    #[serde(default = "default_gemini_style")]
+    pub gemini_style: String,
+    /// 星穹按钮样式："bridge-evo"（默认）| "armillary-evo" | "astrolabe-evo"
+    #[serde(default = "default_gemini_thumb")]
+    pub gemini_thumb: String,
     /// 滑条动画模式："full" | "fast" | "quick"
     #[serde(default = "default_motion")]
     pub motion: String,
@@ -88,6 +119,8 @@ impl Default for PluginState {
         Self {
             version: BUNDLED_VERSION.to_string(),
             loader_version: LOADER_VERSION,
+            gemini_style: default_gemini_style(),
+            gemini_thumb: default_gemini_thumb(),
             motion: default_motion(),
             ticks: default_ticks(),
             auto_update: true,
@@ -104,6 +137,8 @@ impl Default for PluginState {
 
 /// 对加载后的状态字段进行合法性归一化
 pub fn normalize_state(mut st: PluginState) -> PluginState {
+    st.gemini_style = normalize_gemini_style(&st.gemini_style).to_string();
+    st.gemini_thumb = normalize_gemini_thumb(&st.gemini_thumb).to_string();
     st.motion = normalize_motion(&st.motion).to_string();
     st.ticks = normalize_ticks(&st.ticks).to_string();
     if st.check_interval_hours == 0 {

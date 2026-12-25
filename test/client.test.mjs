@@ -1,8 +1,13 @@
 import assert from "node:assert/strict";
+import fs from "node:fs";
+import path from "node:path";
 import { createRequire } from "node:module";
+import { fileURLToPath } from "node:url";
 
 const require = createRequire(import.meta.url);
 const slider = require("../lib/client.js");
+const __testDir = path.dirname(fileURLToPath(import.meta.url));
+const __rootDir = path.resolve(__testDir, "..");
 
 let passedCount = 0;
 async function test(name, fn) {
@@ -18,7 +23,7 @@ async function test(name, fn) {
 
 console.log("Running antigravity-codex-effort-slider test suite...");
 
-test("1. 刻度换算与 1/3 跨边界迟滞棘轮 (pctFromIndex / indexFromPct / detentTargetIndex)", () => {
+await test("1. 刻度换算与 1/3 跨边界迟滞棘轮 (pctFromIndex / indexFromPct / detentTargetIndex)", () => {
   assert.equal(slider.pctFromIndex(0, 3), 0);
   assert.equal(slider.pctFromIndex(1, 3), 0.5);
   assert.equal(slider.pctFromIndex(2, 3), 1);
@@ -35,7 +40,7 @@ test("1. 刻度换算与 1/3 跨边界迟滞棘轮 (pctFromIndex / indexFromPct 
   assert.equal(slider.detentTargetIndex(1, 0.32, 3), 0);
 });
 
-test("2. Antigravity 三档模型 (Low / Medium / High) 能量、色彩与 22 颗星尘映射", () => {
+await test("2. Antigravity 三档模型 (Low / Medium / High) 能量、色彩与 22 颗星尘映射", () => {
   const stops3 = slider.energyStopsFor(["low", "medium", "high"]);
   assert.equal(stops3.start, 0);
   assert.equal(stops3.end, 0.5);
@@ -89,7 +94,7 @@ test("2. Antigravity 三档模型 (Low / Medium / High) 能量、色彩与 22 �
   assert.equal(slider.valueColorFor("Off", 0, 4, false, true), "");
 });
 
-test("3. 圆钮几何内缩换算与连续物理引擎无过冲收敛 (knobOffsetOf / motionStep)", () => {
+await test("3. 圆钮几何内缩换算与连续物理引擎无过冲收敛 (knobOffsetOf / motionStep)", () => {
   assert.equal(slider.KNOB_SIZE, 28);
   assert.equal(slider.TRACK_HEIGHT, 28);
   assert.equal(slider.knobOffsetOf(0, 14), "calc(14px + (100% - 28px) * 0)");
@@ -104,7 +109,7 @@ test("3. 圆钮几何内缩换算与连续物理引擎无过冲收敛 (knobOffse
   assert.equal(state.x, 1);
 });
 
-test("4. Antigravity 模型标签解析与 React Fiber 上下文提取 (parseModelLabel / readAntigravityFiberContext)", () => {
+await test("4. Antigravity 模型标签解析与 React Fiber 上下文提取 (parseModelLabel / readAntigravityFiberContext)", () => {
   const parsed = slider.parseModelLabel("Gemini 4 Argon (High)");
   assert.deepEqual(parsed, {
     base: "Gemini 4 Argon",
@@ -290,7 +295,7 @@ test("4. Antigravity 模型标签解析与 React Fiber 上下文提取 (parseMod
   delete globalThis.document;
 });
 
-test("5. 拖动滑条跨边界即时切档（pointerdown + pointermove 无需等待 pointerup 松手）", () => {
+await test("5. 拖动滑条跨边界即时切档（pointerdown + pointermove 无需等待 pointerup 松手）", () => {
   function makeMockDoc() {
     function makeEl(tag) {
       const listeners = new Map();
@@ -488,7 +493,7 @@ test("5. 拖动滑条跨边界即时切档（pointerdown + pointermove 无需等
   mounted.unmount();
 });
 
-test("6. Claude 模型识别、原生三档映射、Ultracode 像素点阵抖动引擎与跨边界即切", () => {
+await test("6. Claude 模型识别、原生三档映射、Ultracode 像素点阵抖动引擎与跨边界即切", () => {
   // 1. 模型检测
   assert.equal(slider.isClaudeModel("Claude Opus 5.5"), true);
   assert.equal(slider.isClaudeModel("Claude Sonnet 5.5"), true);
@@ -755,7 +760,7 @@ test("6. Claude 模型识别、原生三档映射、Ultracode 像素点阵抖动
   mounted.unmount();
 });
 
-test("7. 推理条无焦点框选（outline: none !important / tabindex='-1'）与 View Usage 0.3s 停留展开延迟", () => {
+await test("7. 推理条无焦点框选（outline: none !important / tabindex='-1'）与 View Usage 0.3s 停留展开延迟", () => {
   // 1. 验证 CSS 中的 outline / user-select 屏蔽规则
   const testDoc = makeMockDoc();
   const styleEl = slider.installStyles(testDoc);
@@ -879,7 +884,7 @@ test("7. 推理条无焦点框选（outline: none !important / tabindex='-1'）�
   mounted.unmount();
 });
 
-test("8. View Usage 0.3s (300ms) 停留展开防误触及移出后再次移入重新计时验证", () => {
+await test("8. View Usage 0.3s (300ms) 停留展开防误触及移出后再次移入重新计时验证", () => {
   const origSetTimeout = global.setTimeout;
   const origClearTimeout = global.clearTimeout;
   let pendingTimers = [];
@@ -1068,7 +1073,7 @@ test("8. View Usage 0.3s (300ms) 停留展开防误触及移出后再次移入�
   }
 });
 
-test("9. Extra 档位兼容解析与 Gemini 4 Hydrogen 四档模型配置", () => {
+await test("9. Extra 档位兼容解析与 Gemini 4 Hydrogen 四档模型配置", () => {
   const parsedExtra = slider.parseModelLabel("Gemini 4 Hydrogen (Extra)");
   assert.deepEqual(parsedExtra, {
     base: "Gemini 4 Hydrogen",
@@ -1118,7 +1123,7 @@ test("9. Extra 档位兼容解析与 Gemini 4 Hydrogen 四档模型配置", () =
   assert.equal(profHydrogen.currentLabel, "Extra");
 });
 
-test("10. 模型行 √ 稳态显示、未选中行等宽占位及面板防收缩宽度锁定", () => {
+await test("10. 模型行 √ 稳态显示、未选中行等宽占位及面板防收缩宽度锁定", () => {
   function makeMockNode(tag) {
     const attrs = new Map();
     const classes = new Set();
@@ -1306,6 +1311,7 @@ function createPerfTestEnv(opts = {}) {
     if (!el || el.nodeType !== 1) return false;
     const s = sel.trim();
     if (!s) return false;
+    if (s === "*") return true;
     if (s.startsWith("#")) return el.id === s.slice(1);
     if (s.startsWith(".")) return el.classList.contains(s.slice(1));
     const tagClassMatch = /^([a-zA-Z0-9_-]+)\.([a-zA-Z0-9_-]+)$/.exec(s);
@@ -1656,10 +1662,21 @@ function createPerfTestEnv(opts = {}) {
     }
   }
 
-  return { doc, win, body, head, makeNode, moInstances, roInstances, flushRaf, setSettingsJson(v) { settingsJson = v; } };
+  return {
+    doc,
+    win,
+    body,
+    head,
+    makeNode,
+    moInstances,
+    roInstances,
+    flushRaf,
+    getPendingRafCount() { return rafQueue.length; },
+    setSettingsJson(v) { settingsJson = v; }
+  };
 }
 
-test("11. 最高档面板微震颤：独立 translate 属性、四档 Extra、简洁模式与减弱动画静默", () => {
+await test("11. 最高档面板微震颤：独立 translate 属性、四档 Extra、简洁模式与减弱动画静默", () => {
   // 1. CSS 使用独立 translate 属性（@keyframes ces-panel-shake 内不写 transform: translateX）
   const env = createPerfTestEnv();
   const styleEl = slider.installStyles(env.doc);
@@ -1782,7 +1799,7 @@ test("11. 最高档面板微震颤：独立 translate 属性、四档 Extra、�
   mountedKey.unmount();
 });
 
-test("12. 窄观察器作用域、防异步微任务自激与原生 AGY 停用 installMenuObserver", () => {
+await test("12. 窄观察器作用域、防异步微任务自激与原生 AGY 停用 installMenuObserver", () => {
   const env = createPerfTestEnv({ withMO: true, withRO: true });
   const triggerBtn = env.makeNode("button");
   triggerBtn.setAttribute("data-testid", "model-selector-trigger");
@@ -1889,7 +1906,7 @@ test("12. 窄观察器作用域、防异步微任务自激与原生 AGY 停用 i
   inst.stop();
 });
 
-test("13. 高频拖动零强制回流、零设置读取与 1× Fiber 快照", () => {
+await test("13. 高频拖动零强制回流、零设置读取与 1× Fiber 快照", () => {
   const env = createPerfTestEnv({ withMO: true, withRO: true });
   let offsetWidthReads = 0;
   let valOffsetWidthReads = 0;
@@ -2019,7 +2036,7 @@ test("13. 高频拖动零强制回流、零设置读取与 1× Fiber 快照", ()
   obs.stop();
 });
 
-test("14. 异步 ResizeObserver 单调锁宽与开菜单按需越界 resize", () => {
+await test("14. 异步 ResizeObserver 单调锁宽与开菜单按需越界 resize", () => {
   // 1. 正常视口内：0 次 offsetWidth 读取、0 次全局 window.resize、ResizeObserver 单调锁宽 288 -> 270 -> 304
   const env = createPerfTestEnv({ withMO: true, withRO: true });
   let resizeDispatches = 0;
@@ -2094,7 +2111,7 @@ test("14. 异步 ResizeObserver 单调锁宽与开菜单按需越界 resize", ()
   oobObs.stop();
 });
 
-test("15. CSS :has() 限定作用域与 Claude Canvas 60fps 零 Fiber/布局/样式读取", () => {
+await test("15. CSS :has() 限定作用域与 Claude Canvas 60fps 零 Fiber/布局/样式读取", () => {
   // 1. CSS :has() 收窄校验
   const env = createPerfTestEnv({ withRO: true });
   const styleEl = slider.installStyles(env.doc);
@@ -2146,6 +2163,7 @@ test("15. CSS :has() 限定作用域与 Claude Canvas 60fps 零 Fiber/布局/样
   };
 
   const container = env.makeNode("div");
+  env.body.appendChild(container);
   const seat = {
     getSnapshot() {
       snapshotReads += 1;
@@ -2212,7 +2230,7 @@ test("15. CSS :has() 限定作用域与 Claude Canvas 60fps 零 Fiber/布局/样
   mounted.unmount();
 });
 
-test("16. 复审三处修正：trigger-effort 外界改名可响应、Ctrl+C 闭菜单零 Fiber 扫描、面板重播不波及星尘", () => {
+await test("16. 复审三处修正：trigger-effort 外界改名可响应、Ctrl+C 闭菜单零 Fiber 扫描、面板重播不波及星尘", () => {
   // 1 & 2. 菜单关闭态：trigger-effort 外部变更应触发重着色，Ctrl+C 兜底快捷键应 0 次遍历 Fiber
   const env = createPerfTestEnv({ withMO: true, withRO: true });
   const triggerBtn = env.makeNode("button");
@@ -2328,7 +2346,7 @@ test("16. 复审三处修正：trigger-effort 外界改名可响应、Ctrl+C 闭
   mounted.unmount();
 });
 
-test("17. 适配 Antigravity IDE 新版 slug 键 effortIndex（含 WeakMap 缓存、4档/3档解析、slug 兜底与点击切模型解锁）", () => {
+await test("17. 适配 Antigravity IDE 新版 slug 键 effortIndex（含 WeakMap 缓存、4档/3档解析、slug 兜底与点击切模型解锁）", () => {
   // 1. 构造贴合真实 IDE 探针的 slug 键 effortIndex 与 modelOptions（初始选中单档模型 GPT-OSS 120B (Medium)）
   const neonOpts = [
     { label: "Gemini 4 Neon (Low)", value: 101 },
@@ -2540,7 +2558,7 @@ test("17. 适配 Antigravity IDE 新版 slug 键 effortIndex（含 WeakMap 缓�
   obs.stop();
 });
 
-test("18. 2.34.0 Extra High 统一缩写解析、Orchestrator Fiber 上下文提取与规划器档位解析/提交", () => {
+await test("18. 2.34.0 Extra High 统一缩写解析、Orchestrator Fiber 上下文提取与规划器档位解析/提交", () => {
   // 1. Extra High 括号与无括号展示文案统一归并为 xhigh -> "Extra"
   assert.deepEqual(slider.parseModelLabel("Gemini 4 Neon (Extra High)"), {
     base: "Gemini 4 Neon",
@@ -2713,7 +2731,7 @@ test("18. 2.34.0 Extra High 统一缩写解析、Orchestrator Fiber 上下文提
   assert.ok(!setIsOpenCalls.includes(false), "提交 Orchestrator 不得关闭菜单");
 });
 
-test("19. Orchestrator 全链路交互：主行与二级子菜单拦截、第 3 级屏蔽、副标题、仅末尾着色及独立档位记忆", () => {
+await test("19. Orchestrator 全链路交互：主行与二级子菜单拦截、第 3 级屏蔽、副标题、仅末尾着色及独立档位记忆", () => {
   const env = createPerfTestEnv({ withMO: true, withRO: true });
 
   // 1. 样式规则校验：屏蔽第 3 级档位菜单，保留第 2 级，不隐藏主行箭头
@@ -2983,7 +3001,7 @@ test("19. Orchestrator 全链路交互：主行与二级子菜单拦截、第 3 
   obs.stop();
 });
 
-test("20. 鼠标直接点击轨道平滑滑行与星尘渐亮、3px 防抖、拖动 1:1 衔接及简洁模式直跳 (Issue #3)", () => {
+await test("20. 鼠标直接点击轨道平滑滑行与星尘渐亮、3px 防抖、拖动 1:1 衔接及简洁模式直跳 (Issue #3)", () => {
   assert.equal(slider.DRAG_THRESHOLD_PX, 3);
 
   function setupClickEnv(motionSetting) {
@@ -3147,11 +3165,22 @@ test("20. 鼠标直接点击轨道平滑滑行与星尘渐亮、3px 防抖、拖
   dragCase.mounted.unmount();
 });
 
-test("21. 默认完整动画、Issue #1 收尾（Fiber 截断/拖动快照缓存/星尘零重排）与废弃代码清理验证", () => {
-  // 1. 默认动画为 full 且位于设置面板首位；老用户已存 fast 保持不被覆写
-  assert.equal(slider.SETTINGS_SCHEMA[0].defaultValue, "full");
-  assert.equal(slider.SETTINGS_SCHEMA[0].options[0].value, "full");
-  assert.deepEqual(slider.schemaDefaults(), { v: 1, motion: "full", ticks: "highlight" });
+await test("21. 默认经典 Codex 与完整动画、Issue #1 收尾（Fiber 截断/拖动快照缓存/星尘零重排）与废弃代码清理验证", () => {
+  // 1. 默认 Gemini 风格保持经典 codex（零惊扰存量用户），默认动画为 full；老用户已存 fast 保持不被覆写
+  assert.equal(slider.SETTINGS_SCHEMA[0].key, "geminiStyle");
+  assert.equal(slider.SETTINGS_SCHEMA[0].defaultValue, "codex");
+  assert.equal(slider.SETTINGS_SCHEMA[1].key, "geminiThumb");
+  assert.equal(slider.SETTINGS_SCHEMA[1].defaultValue, "bridge-evo");
+  assert.equal(slider.SETTINGS_SCHEMA[2].key, "motion");
+  assert.equal(slider.SETTINGS_SCHEMA[2].defaultValue, "full");
+  assert.equal(slider.SETTINGS_SCHEMA[2].options[0].value, "full");
+  assert.deepEqual(slider.schemaDefaults(), {
+    v: 1,
+    geminiStyle: "codex",
+    geminiThumb: "bridge-evo",
+    motion: "full",
+    ticks: "highlight"
+  });
   assert.equal(slider.motionMode({ localStorage: { getItem: () => null } }), "full");
 
   const legacyStore = new Map([
@@ -3352,7 +3381,7 @@ test("21. 默认完整动画、Issue #1 收尾（Fiber 截断/拖动快照缓存
   obs.stop();
 });
 
-test("22. v1.3.1 解法一/二/四：零 Layout GPU 定位、拖动回响节流、scan 防泄漏与 lostpointercapture 窗口兜底", () => {
+await test("22. v1.3.1 解法一/二/四：零 Layout GPU 定位、拖动回响节流、scan 防泄漏与 lostpointercapture 窗口兜底", () => {
   // 1. 版本号与解法二 CSS 零 Layout 定位断言
   assert.equal(slider.dumpTrace().plugin, `antigravity-codex-effort-slider@${slider.PLUGIN_VERSION}`);
   const gpuEnv = createPerfTestEnv({ withRO: true });
@@ -3439,6 +3468,7 @@ test("22. v1.3.1 解法一/二/四：零 Layout GPU 定位、拖动回响节流�
   };
   let clEff = "high";
   const clCont = claudeEnv.makeNode("div");
+  claudeEnv.body.appendChild(clCont);
   const clMounted = slider.mountCodexEffortSlider({
     container: clCont,
     seat: {
@@ -3555,15 +3585,15 @@ test("22. v1.3.1 解法一/二/四：零 Layout GPU 定位、拖动回响节流�
   obs.stop();
 });
 
-await test("23. v1.5.3 单页右键菜单（外观 + 图二更新区 + 底部红色二次确认卸载）与双向热同步", async () => {
-  assert.equal(slider.PLUGIN_VERSION, "1.5.3");
+await test("23. v1.6.0 单页右键菜单（外观 + 图二更新区 + 底部红色二次确认卸载）与双向热同步", async () => {
+  assert.equal(slider.PLUGIN_VERSION, "1.6.0");
   const env = createPerfTestEnv();
   env.win.navigator = { language: "zh-CN", languages: ["zh-CN"] };
   assert.equal(slider.resolveHostBridge(env.win), null, "无桥接环境下应返回 null 静默降级");
 
   // 1. 构造模拟 Desktop 宿主桥接（含双向热同步与卸载回调）
   let hostState = {
-    version: "1.5.3",
+    version: "1.6.0",
     motion: "full",
     ticks: "highlight",
     autoUpdate: true,
@@ -3596,12 +3626,12 @@ await test("23. v1.5.3 单页右键菜单（外观 + 图二更新区 + 底部红
       return { ...hostState };
     },
     async checkUpdate() {
-      hostState.pendingUpdateVersion = "1.5.4";
+      hostState.pendingUpdateVersion = "1.6.1";
       hostState.lastCheckAt = Math.floor(Date.now() / 1000);
       return {
         ok: true,
         status: "updated",
-        version: "1.5.4",
+        version: "1.6.1",
         state: { ...hostState }
       };
     },
@@ -3648,7 +3678,7 @@ await test("23. v1.5.3 单页右键菜单（外观 + 图二更新区 + 底部红
   assert.ok(panel, "设置面板应当渲染");
   assert.equal(panel.querySelector(".ces-set-tabs"), null, "单页布局不应渲染旧版双 Tab 栏");
   assert.ok(panel.querySelector(".ces-set-logo"), "头部应渲染品牌 SVG 图标");
-  assert.equal(panel.querySelector(".ces-set-ver").textContent, "v1.5.3");
+  assert.equal(panel.querySelector(".ces-set-ver").textContent, "v1.6.0");
 
   const updateSec = panel.querySelector('[data-ces-section="update"]');
   const dangerSec = panel.querySelector('[data-ces-section="danger"]');
@@ -3679,7 +3709,7 @@ await test("23. v1.5.3 单页右键菜单（外观 + 图二更新区 + 底部红
 
   const toastAfterCheck = env.doc.querySelector(".ces-update-toast");
   assert.ok(toastAfterCheck, "检查到新版本后应弹出更新就绪 Toast");
-  assert.ok(toastAfterCheck.querySelector(".ces-update-toast-title").textContent.includes("1.5.4"));
+  assert.ok(toastAfterCheck.querySelector(".ces-update-toast-title").textContent.includes("1.6.1"));
   const restartBtn = toastAfterCheck.querySelectorAll(".ces-update-toast-btn").find((b) => b.classList.contains("is-primary"));
   assert.equal(restartBtn.textContent, "立即重启");
   restartBtn.dispatch("click", {});
@@ -3771,9 +3801,9 @@ await test("23. v1.5.3 单页右键菜单（外观 + 图二更新区 + 底部红
   assert.equal(hostState.motion, "full");
   assert.equal(hostState.ticks, "highlight");
 
-  updateReadyListener({ version: "1.5.4" });
+  updateReadyListener({ version: "1.6.1" });
   const liveToast = env.doc.querySelector(".ces-update-toast");
-  assert.ok(liveToast && liveToast.querySelector(".ces-update-toast-title").textContent.includes("1.5.4"), "收到推送事件后应弹出 Toast");
+  assert.ok(liveToast && liveToast.querySelector(".ces-update-toast-title").textContent.includes("1.6.1"), "收到推送事件后应弹出 Toast");
 
   inst.stop();
   assert.equal(updateReadyListener, null, "stop() 后应注销 onUpdateReady 监听");
@@ -4048,21 +4078,21 @@ await test("26. 更新状态防死循环闭环：同版本/旧版本 pendingUpda
   assert.equal(slider.hasActionablePendingUpdate({ pendingUpdateVersion: "1.5.4", pendingLoaderUpgrade: false }, "1.5.3"), true);
   assert.equal(slider.hasActionablePendingUpdate({ pendingUpdateVersion: "1.5.3", pendingLoaderUpgrade: true }, "1.5.3"), true);
 
-  // 2. 模拟重启后已加载 v1.5.3，但 state.json 仍残留 pendingUpdateVersion: "1.5.3"
+  // 2. 模拟重启后已加载 v1.6.0，但 state.json 仍残留 pendingUpdateVersion: "1.6.0"
   const env = createPerfTestEnv();
   env.win.navigator = { language: "zh-CN", languages: ["zh-CN"] };
   let clearCalls = 0;
   let updateReadyCb = null;
   const hostState = {
-    version: "1.5.3",
+    version: "1.6.0",
     motion: "full",
     ticks: "highlight",
     autoUpdate: true,
     checkIntervalHours: 12,
     mirrorPrefix: "",
     lastCheckAt: Math.floor(Date.now() / 1000),
-    pendingUpdateVersion: "1.5.3",
-    pendingUpdateNotes: "v1.5.3",
+    pendingUpdateVersion: "1.6.0",
+    pendingUpdateNotes: "v1.6.0",
     pendingLoaderUpgrade: false
   };
   const bridge = {
@@ -4080,8 +4110,8 @@ await test("26. 更新状态防死循环闭环：同版本/旧版本 pendingUpda
       return { ...hostState };
     },
     async checkUpdate() {
-      hostState.pendingUpdateVersion = "1.5.4";
-      const res = { ok: true, status: "updated", version: "1.5.4", state: { ...hostState } };
+      hostState.pendingUpdateVersion = "1.6.1";
+      const res = { ok: true, status: "updated", version: "1.6.1", state: { ...hostState } };
       // 模拟 Desktop 主进程在 IPC 返回前先推送 onUpdateReady，验证不产生双份 Toast
       if (updateReadyCb) updateReadyCb(res);
       return res;
@@ -4098,16 +4128,16 @@ await test("26. 更新状态防死循环闭环：同版本/旧版本 pendingUpda
   await Promise.resolve();
   await Promise.resolve();
 
-  assert.equal(env.doc.querySelector(".ces-update-toast"), null, "已重启运行 v1.5.3 时，残留同版本 pendingUpdateVersion 不得弹出 Toast");
+  assert.equal(env.doc.querySelector(".ces-update-toast"), null, "已重启运行 v1.6.0 时，残留同版本 pendingUpdateVersion 不得弹出 Toast");
   assert.equal(clearCalls, 1, "检测到残留同版本 pendingUpdateVersion 时应自动调用 saveConfig({ clearPendingUpdate: true }) 清理");
   assert.equal(hostState.pendingUpdateVersion, null);
 
   // 即使收到主进程误推的同版本事件也不得弹窗
-  updateReadyCb({ version: "1.5.3", loaderUpgraded: false });
+  updateReadyCb({ version: "1.6.0", loaderUpgraded: false });
   assert.equal(env.doc.querySelector(".ces-update-toast"), null, "同版本且无 loaderUpgraded 的推送事件不得弹窗");
 
-  // 3. 右键设置面板面对残留同版本也不应显示绿色横幅，且手动检查命中真新版 1.5.4 时仅存在单份托管 Toast
-  hostState.pendingUpdateVersion = "1.5.3";
+  // 3. 右键设置面板面对残留同版本也不应显示绿色横幅，且手动检查命中真新版 1.6.1 时仅存在单份托管 Toast
+  hostState.pendingUpdateVersion = "1.6.0";
   const closePanel = slider.openSettingsPanel({
     document: env.doc,
     window: env.win,
@@ -4127,11 +4157,525 @@ await test("26. 更新状态防死循环闭环：同版本/旧版本 pendingUpda
   await Promise.resolve();
 
   assert.equal(env.doc.querySelectorAll(".ces-update-toast").length, 1, "主进程推送与手动检查回调应去重为单份 Toast");
-  assert.equal(pendingBanner.classList.contains("is-visible"), true, "命中真新版 1.5.4 时应显示待重启横幅");
+  assert.equal(pendingBanner.classList.contains("is-visible"), true, "命中真新版 1.6.1 时应显示待重启横幅");
 
   closePanel();
   inst.stop();
   assert.equal(env.doc.querySelector(".ces-update-toast"), null, "托管 Toast 在 inst.stop() 后应彻底清理");
+});
+
+function createMockGeminiCanvas2d(log = []) {
+  return {
+    globalAlpha: 1,
+    fillStyle: "",
+    strokeStyle: "",
+    lineWidth: 1,
+    lineCap: "butt",
+    save() { log.push({ op: "save" }); },
+    restore() { log.push({ op: "restore" }); },
+    scale(sx, sy) { log.push({ op: "scale", sx, sy }); },
+    setTransform(a, b, c, d, e, f) { log.push({ op: "setTransform", a, d }); },
+    clearRect(x, y, w, h) { log.push({ op: "clearRect", x, y, w, h }); },
+    fillRect(x, y, w, h) { log.push({ op: "fillRect", x, y, w, h }); },
+    beginPath() { log.push({ op: "beginPath" }); },
+    closePath() {},
+    rect(x, y, w, h) { log.push({ op: "rect", x, y, w, h }); },
+    clip() { log.push({ op: "clip" }); },
+    arc(x, y, r) { log.push({ op: "arc", x, y, r }); },
+    moveTo(x, y) { log.push({ op: "moveTo", x, y }); },
+    lineTo(x, y) { log.push({ op: "lineTo", x, y }); },
+    stroke() { log.push({ op: "stroke" }); },
+    fill() { log.push({ op: "fill" }); },
+    setLineDash() {},
+    createLinearGradient() { return { addColorStop() {} }; },
+    createRadialGradient() { return { addColorStop() {} }; }
+  };
+}
+
+await test("27. V21「星穹」皮肤契约：默认经典 Codex 兼容、模型边界、双色盘递进色阶、7 语动态标题、右侧纯净裁剪与三款高定按钮脏检查", () => {
+  // 1. 默认配置必须保持 geminiStyle === "codex"，保护 2500+ 存量用户零惊扰
+  const emptyWin = { localStorage: { getItem: () => null, setItem() {} } };
+  assert.equal(slider.readSettings(emptyWin).geminiStyle, "codex");
+  assert.equal(slider.readSettings(emptyWin).geminiThumb, "bridge-evo");
+  assert.equal(slider.isGeminiModel("Gemini Neon (High)"), true);
+  assert.equal(slider.isGeminiModel("Gemini Carbon"), true);
+  assert.equal(slider.isGeminiModel("Claude Opus 5.5"), false);
+  assert.equal(slider.isGeminiModel("GPT-OSS 120B"), false);
+
+  // 2. 暗色暮玫绒 (velvet) 与亮色月雾 (moonmist) 3 档 / 4 档同色系递进色阶
+  const velvet4 = [0, 1, 2, 3].map((i) => slider.valueColorFor("Tier", i, 4, i === 3, false, false, "gemini", true));
+  const velvet3 = [0, 1, 2].map((i) => slider.valueColorFor("Tier", i, 3, i === 2, false, false, "gemini", true));
+  const moonmist4 = [0, 1, 2, 3].map((i) => slider.valueColorFor("Tier", i, 4, i === 3, false, false, "gemini", false));
+  const moonmist3 = [0, 1, 2].map((i) => slider.valueColorFor("Tier", i, 3, i === 2, false, false, "gemini", false));
+  assert.deepEqual(velvet4, ["#9290ba", "#ba8bd6", "#e096c6", "#f2cf94"]);
+  assert.deepEqual(velvet3, ["#9290ba", "#ce93cf", "#f2cf94"]);
+  assert.deepEqual(moonmist4, ["#6b7da8", "#6f5fc4", "#8240cf", "#a63bb8"]);
+  assert.deepEqual(moonmist3, ["#6b7da8", "#7a52ca", "#a33db8"]);
+
+  // 3. 三款高定珠宝 SVG 按钮（bridge-evo / armillary-evo / astrolabe-evo）渲染与脏检查去重
+  const thumbEnv = createPerfTestEnv();
+  // 星穹 Canvas 必须脱离文档流绝对定位，防止高 DPR 下 canvas.width = cssW * dpr 撑爆 !w-max 模型菜单
+  const geminiStyleEl = slider.installStyles(thumbEnv.doc);
+  const geminiCanvasRule = /\.ces-gemini-canvas\s*\{[\s\S]*?\}/.exec(geminiStyleEl.textContent);
+  assert.ok(geminiCanvasRule, "应包含 .ces-gemini-canvas 样式规则");
+  assert.ok(geminiCanvasRule[0].includes("position: absolute;"), ".ces-gemini-canvas 必须使用 position: absolute 避免撑宽 max-content 面板");
+  assert.ok(geminiCanvasRule[0].includes("inset: 0;"), ".ces-gemini-canvas 必须使用 inset: 0 贴合轨道容器");
+  assert.ok(geminiCanvasRule[0].includes("contain: layout style paint;"), ".ces-gemini-canvas 应启用 contain 隔离布局与重绘");
+  for (const kind of ["bridge-evo", "armillary-evo", "astrolabe-evo"]) {
+    const thumbCtrl = slider.createGeminiThumbController(thumbEnv.doc, kind, "ut_" + kind);
+    assert.equal(thumbCtrl.kind, kind);
+    const svgRoot = thumbCtrl.el.querySelector("svg");
+    assert.ok(svgRoot, `${kind} 应通过 DOM API 构建 SVG 根节点`);
+    thumbCtrl.applyPalette(slider.GEMINI_PALETTES.velvet);
+    thumbCtrl.applyMechanics(0.66, 0.74, 1.2);
+
+    let redundantAttrWrites = 0;
+    const svgNodes = [thumbCtrl.el, ...thumbCtrl.el.querySelectorAll("*")];
+    assert.ok(svgNodes.length >= 12, `${kind} 应包含完整 SVG 子节点树`);
+    for (const node of svgNodes) {
+      const origSet = node.setAttribute.bind(node);
+      node.setAttribute = function (k, v) {
+        redundantAttrWrites += 1;
+        return origSet(k, v);
+      };
+    }
+    // 相同状态重复刷新一帧：脏检查应拦截全部重复 setAttribute
+    thumbCtrl.applyPalette(slider.GEMINI_PALETTES.velvet);
+    thumbCtrl.applyMechanics(0.66, 0.74, 1.2);
+    assert.equal(redundantAttrWrites, 0, `${kind} 静止帧不得产生冗余 SVG setAttribute 写入`);
+    // 状态发生实质变化时：应正常写入有差异的 SVG 属性
+    thumbCtrl.applyPalette(slider.GEMINI_PALETTES.moonmist);
+    thumbCtrl.applyMechanics(0.98, 0.99, 2.4);
+    assert.ok(redundantAttrWrites > 0, `${kind} 状态或色盘变化时应正常更新差异 SVG 属性`);
+  }
+
+  // 4. 右侧 [thumbX, width] 纯净裁剪验证：所有星尘、10 星卷、流星与微游标尺必须严格位于 clip(0, 0, thumbX, h) 之内
+  const drawOps = [];
+  const mockCtx = createMockGeminiCanvas2d(drawOps);
+  const renderer = slider.createGeminiRailRenderer();
+  renderer.renderFrame({
+    ctx: mockCtx,
+    cssW: 240,
+    cssH: 28,
+    dpr: 1,
+    pos: 0.5,
+    energy: 0.61,
+    tSec: 1.5,
+    breathClock: 1.2,
+    pal: slider.GEMINI_PALETTES.velvet,
+    pad: 13.5,
+    thumbX: 120,
+    tierCount: 4,
+    stationPulses: [0, 0, 0, 0],
+    railMeteors: [],
+    longMeteor: { active: false },
+    tickMode: "highlight"
+  });
+  const clipIdx = drawOps.findIndex((d) => d.op === "clip");
+  assert.ok(clipIdx > 0, "星穹轨道绘制必须建立左侧 [0, thumbX] 裁剪区");
+  const clipRect = drawOps.slice(0, clipIdx).reverse().find((d) => d.op === "rect");
+  assert.deepEqual(clipRect, { op: "rect", x: 0, y: 0, w: 120, h: 28 }, "裁剪窗口应严格限制在 [0, thumbX]");
+  assert.equal(
+    drawOps.slice(0, clipIdx).some((d) => d.op === "arc"),
+    false,
+    "clip 之前（即未点亮右侧玻璃槽阶段）严禁绘制任何星点"
+  );
+
+  // 5. 动态标题「推理星度」7 语切换及 Gemini / Claude / Orchestrator 规划器边界验证
+  const agEnv = createPerfTestEnv({
+    withMO: true,
+    withRO: true,
+    settingsJson: JSON.stringify({ v: 1, geminiStyle: "gemini", geminiThumb: "bridge-evo", motion: "fast", ticks: "highlight" })
+  });
+  agEnv.doc.documentElement.classList.add("dark");
+  agEnv.win.navigator = { language: "zh-CN", languages: ["zh-CN"] };
+  const origCE = agEnv.doc.createElement.bind(agEnv.doc);
+  agEnv.doc.createElement = (tag) => {
+    const el = origCE(tag);
+    if (String(tag).toLowerCase() === "canvas") {
+      el.getContext = () => createMockGeminiCanvas2d();
+    }
+    return el;
+  };
+
+  const modelOpts = [
+    { label: "Orchestrator", modelId: "gemini-pro-orchestrator", value: 1600 },
+    { label: "Gemini Neon (Low)", modelId: "gemini-neon-low", value: 1 },
+    { label: "Gemini Neon (High)", modelId: "gemini-neon-high", value: 2 },
+    { label: "Claude Opus 5.5 (Low)", modelId: "claude-opus-5-5-low", value: 3 },
+    { label: "Claude Opus 5.5 (High)", modelId: "claude-opus-5-5-high", value: 4 },
+    { label: "Gemini Solo (Medium)", modelId: "gemini-solo-medium", value: 5 }
+  ];
+  let selectedOpt = modelOpts[2];
+  let orchPlannerVal = 2; // Gemini Neon (High)
+  const orchestratorPick = {
+    get model() { return orchPlannerVal; },
+    select(v) { orchPlannerVal = v; }
+  };
+  const fiber = {
+    memoizedProps: {
+      value: {
+        effortIndex: new Map(),
+        modelOptions: modelOpts,
+        get selectedModel() { return selectedOpt; },
+        orchestratorPlanners: [modelOpts[1], modelOpts[2], modelOpts[3], modelOpts[4]],
+        orchestratorPlannerIndex: new Map([
+          ["gemini-neon", new Map([["low", modelOpts[1]], ["high", modelOpts[2]]])],
+          ["claude-opus-5-5", new Map([["low", modelOpts[3]], ["high", modelOpts[4]]])]
+        ]),
+        orchestratorDefaultPlanner: modelOpts[2],
+        orchestratorPick
+      }
+    },
+    return: {
+      memoizedProps: {
+        open: true,
+        setIsOpen() {},
+        setSelectedModel(o) { selectedOpt = o; },
+        modelOptions: modelOpts,
+        get selectedModel() { return selectedOpt; },
+        orchestratorPick
+      },
+      return: null
+    }
+  };
+
+  const popup = agEnv.makeNode("div");
+  popup.setAttribute("role", "menu");
+  const panel = agEnv.makeNode("div");
+  panel.setAttribute("data-testid", "model-selector-panel");
+  panel.appendChild(agEnv.makeNode("div"));
+  panel.__reactFiber$g = fiber;
+  popup.appendChild(panel);
+  agEnv.body.appendChild(popup);
+
+  const obs = slider.installAntigravityObserver({ document: agEnv.doc, window: agEnv.win });
+  agEnv.flushRaf();
+
+  const labelEl = panel.querySelector(".ces-ag-effort-title-label");
+  const trackEl = panel.querySelector('[data-ces-part="track"]');
+  assert.equal(trackEl.getAttribute("data-theme"), "gemini", "启用星穹时 Gemini 模型应挂载 data-theme='gemini'");
+  assert.equal(trackEl.getAttribute("data-gemini-palette"), "velvet", "暗色宿主应自动映射暮玫绒 velvet");
+  assert.equal(labelEl.textContent, "推理星度", "Gemini + 星穹皮肤下标题应动态切换为「推理星度」");
+
+  // 宿主切至亮色：自动映射月雾 moonmist
+  agEnv.doc.documentElement.classList.remove("dark");
+  agEnv.doc.documentElement.classList.add("light");
+  obs.rescan();
+  assert.equal(trackEl.getAttribute("data-gemini-palette"), "moonmist", "亮色宿主应自动映射月雾浅紫 moonmist");
+
+  // 切换至 Claude 模型：保持 data-theme='claude' 且标题恢复「推理等级」
+  selectedOpt = modelOpts[4];
+  obs.rescan();
+  assert.equal(trackEl.getAttribute("data-theme"), "claude", "Claude 模型必须继续使用 Claude 像素点阵皮肤");
+  assert.equal(labelEl.textContent, "推理等级", "Claude 模型下标题应保持原「推理等级」");
+
+  // 切换至 Orchestrator（Gemini 规划器 -> 星穹；Claude 规划器 -> Claude）
+  selectedOpt = modelOpts[0];
+  orchPlannerVal = 2;
+  obs.rescan();
+  assert.equal(trackEl.getAttribute("data-theme"), "gemini", "Orchestrator 选定 Gemini 规划器时应跟随启用星穹皮肤");
+  assert.equal(labelEl.textContent, "推理星度");
+
+  orchPlannerVal = 4;
+  obs.rescan();
+  assert.equal(trackEl.getAttribute("data-theme"), "claude", "Orchestrator 选定 Claude 规划器时应切换回 Claude 皮肤");
+  assert.equal(labelEl.textContent, "推理等级");
+
+  // 单档位 Gemini 模型：保持 .is-locked 锁定态
+  selectedOpt = modelOpts[5];
+  obs.rescan();
+  assert.equal(trackEl.classList.contains("is-locked"), true, "单档位模型应保持 .is-locked 锁定态");
+
+  // 切回经典 Codex：Gemini 模型恢复 data-theme='codex' 与原「推理等级」标题
+  selectedOpt = modelOpts[2];
+  slider.writeSettings({ geminiStyle: "codex" }, agEnv.win);
+  obs.rescan();
+  assert.equal(trackEl.getAttribute("data-theme"), "codex");
+  assert.equal(labelEl.textContent, "推理等级");
+
+  obs.stop();
+});
+
+await test("28. 右键 .ces-set 四组外观项常驻无折叠与 Desktop/IDE 桥接双向热同步", async () => {
+  const env = createPerfTestEnv();
+  env.win.navigator = { language: "zh-CN", languages: ["zh-CN"] };
+
+  let hostState = {
+    version: "1.6.0",
+    geminiStyle: "codex",
+    geminiThumb: "bridge-evo",
+    motion: "full",
+    ticks: "highlight",
+    autoUpdate: true,
+    mirrorPrefix: ""
+  };
+  let stateChangedCb = null;
+  const bridge = {
+    platform: "desktop",
+    async getState() { return { ...hostState }; },
+    async saveConfig(patch) {
+      hostState = { ...hostState, ...patch };
+      return { ...hostState };
+    },
+    onStateChanged(cb) {
+      stateChangedCb = cb;
+      return () => { if (stateChangedCb === cb) stateChangedCb = null; };
+    }
+  };
+  env.win.__agCodexSliderBridge = bridge;
+
+  const inst = slider.installCodexEffortSlider({ document: env.doc, window: env.win });
+  await Promise.resolve();
+
+  const closePanel = slider.openSettingsPanel({
+    document: env.doc,
+    window: env.win,
+    bridge,
+    x: 24,
+    y: 24
+  });
+  await Promise.resolve();
+
+  const panel = env.doc.querySelector(".ces-set");
+  const groups = panel.querySelectorAll(".ces-set-group");
+  const groupLabels = groups.slice(0, 4).map((g) => g.querySelector(".ces-set-label")?.textContent);
+  assert.deepEqual(
+    groupLabels,
+    ["Gemini 滑条风格", "星穹按钮样式", "动画效果", "已到达档位的刻度点"],
+    "四组外观设置必须按置顶顺序全部常驻显示，不做条件折叠"
+  );
+
+  // 点击「星穹」与「星盘」：立即写入本地设置并经 bridge.saveConfig 透传宿主
+  const allOptBtns = panel.querySelectorAll(".ces-set-opt");
+  const btnCelestial = allOptBtns.find((b) => b.textContent === "星穹");
+  const btnAstrolabe = allOptBtns.find((b) => b.textContent === "星盘");
+  assert.ok(btnCelestial && btnAstrolabe);
+
+  btnCelestial.dispatch("click", {});
+  btnAstrolabe.dispatch("click", {});
+  await Promise.resolve();
+
+  assert.equal(slider.readSettings(env.win).geminiStyle, "gemini");
+  assert.equal(slider.readSettings(env.win).geminiThumb, "astrolabe-evo");
+  assert.equal(hostState.geminiStyle, "gemini", "本地切换星穹风格应同步至宿主 state.json");
+  assert.equal(hostState.geminiThumb, "astrolabe-evo", "本地切换星穹按钮应同步至宿主 state.json");
+
+  // 远端推送变更（如在 IDE / Sidecar 切为浑天仪）：实时热同步回本地与打开的菜单
+  stateChangedCb({ ...hostState, geminiThumb: "armillary-evo" });
+  assert.equal(slider.readSettings(env.win).geminiThumb, "armillary-evo");
+  const btnArmillary = allOptBtns.find((b) => b.textContent === "浑天仪");
+  assert.equal(btnArmillary.classList.contains("is-on"), true);
+
+  // 点击「恢复默认」：复位回经典 Codex + 双子拱桥 + 完整动画 + 亮白刻度点
+  const resetBtn = panel.querySelectorAll(".ces-set-btn").find((b) => b.textContent === "恢复默认");
+  resetBtn.dispatch("click", {});
+  await Promise.resolve();
+  assert.equal(slider.readSettings(env.win).geminiStyle, "codex");
+  assert.equal(slider.readSettings(env.win).geminiThumb, "bridge-evo");
+  assert.equal(hostState.geminiStyle, "codex");
+  assert.equal(hostState.geminiThumb, "bridge-evo");
+
+  closePanel();
+  inst.stop();
+});
+
+await test("29. 星穹 60fps 帧循环铁律：零回流/零 Fiber/零存储读取与 5 大零空转停帧边界 + 100% 生命周期释放", () => {
+  const env = createPerfTestEnv({
+    withMO: true,
+    withRO: true,
+    settingsJson: JSON.stringify({ v: 1, geminiStyle: "gemini", geminiThumb: "bridge-evo", motion: "full", ticks: "highlight" })
+  });
+  env.doc.documentElement.classList.add("dark");
+
+  let rectReads = 0;
+  let computedStyleReads = 0;
+  let storageReads = 0;
+  let seatReads = 0;
+
+  env.win.getComputedStyle = () => {
+    computedStyleReads += 1;
+    return { backgroundColor: "rgb(18, 18, 24)", color: "rgb(240, 240, 245)" };
+  };
+  const origGetItem = env.win.localStorage.getItem.bind(env.win.localStorage);
+  env.win.localStorage.getItem = (k) => {
+    storageReads += 1;
+    return origGetItem(k);
+  };
+  const origCE = env.doc.createElement.bind(env.doc);
+  env.doc.createElement = (tag) => {
+    const el = origCE(tag);
+    if (String(tag).toLowerCase() === "canvas") {
+      el.getContext = () => createMockGeminiCanvas2d();
+    }
+    const origRect = el.getBoundingClientRect.bind(el);
+    el.getBoundingClientRect = () => {
+      rectReads += 1;
+      return origRect();
+    };
+    return el;
+  };
+
+  let curEffort = "high";
+  let curTheme = "gemini";
+  let curLocked = false;
+  const levels = [
+    { effort: "low", label: "Low" },
+    { effort: "medium", label: "Medium" },
+    { effort: "high", label: "High" },
+    { effort: "xhigh", label: "Extra" }
+  ];
+  const container = env.makeNode("div");
+  env.body.appendChild(container);
+
+  const controlledQueue = [];
+  let controlledId = 100;
+  env.win.requestAnimationFrame = (cb) => {
+    const id = ++controlledId;
+    controlledQueue.push({ id, cb });
+    return id;
+  };
+  env.win.cancelAnimationFrame = (id) => {
+    const idx = controlledQueue.findIndex((x) => x.id === id);
+    if (idx >= 0) controlledQueue.splice(idx, 1);
+  };
+  const stepOneRaf = (ts) => {
+    const batch = controlledQueue.splice(0, controlledQueue.length);
+    for (const item of batch) item.cb(ts);
+  };
+
+  const mounted2 = slider.mountCodexEffortSlider({
+    container,
+    seat: {
+      baseName: "Gemini Neon",
+      get theme() { return curTheme; },
+      get locked() { return curLocked; },
+      get effortLevels() { return curLocked ? [levels[1]] : levels; },
+      get currentEffort() {
+        seatReads += 1;
+        return curEffort;
+      },
+      selectEffort(it) { curEffort = it.effort; }
+    },
+    document: env.doc,
+    window: env.win
+  });
+  const track2 = container.querySelector('[data-ces-part="track"]');
+  env.roInstances[env.roInstances.length - 1]?.trigger(track2, 240, 28);
+  assert.equal(controlledQueue.length, 1, "High 档位星穹应排队 1 个 RAF");
+
+  rectReads = 0;
+  computedStyleReads = 0;
+  storageReads = 0;
+  seatReads = 0;
+  for (let i = 1; i <= 30; i += 1) {
+    stepOneRaf(1000 + i * 16.67);
+  }
+  assert.equal(rectReads, 0, "60fps 循环内严禁调用 getBoundingClientRect");
+  assert.equal(computedStyleReads, 0, "60fps 循环内严禁调用 getComputedStyle");
+  assert.equal(storageReads, 0, "60fps 循环内严禁读取 localStorage");
+  assert.equal(seatReads, 0, "60fps 循环内严禁读取 seat / React Fiber");
+  assert.equal(controlledQueue.length, 1, "活跃状态下每帧仅维持单个 RAF");
+
+  // 停帧条件 1：停在首档 Low (pos <= 0.001) -> 立即停转 0 RAF
+  slider.writeSettings({ motion: "quick" }, env.win);
+  slider.writeSettings({ motion: "full" }, env.win);
+  curEffort = "low";
+  // 切换至简洁定位到 0，再恢复 full 检查稳态 Low 是否 0 空转
+  slider.writeSettings({ motion: "quick" }, env.win);
+  mounted2.refresh();
+  slider.writeSettings({ motion: "full" }, env.win);
+  mounted2.refresh();
+  assert.equal(controlledQueue.length, 0, "停在首档 Low (pos <= 0.001) 时必须立即停帧，0 空转");
+
+  // 切回 High 恢复运转
+  slider.writeSettings({ motion: "quick" }, env.win);
+  curEffort = "high";
+  mounted2.refresh();
+  assert.equal(controlledQueue.length, 0, "停帧条件 2：motion === 'quick' 简洁动画下必须 0 RAF 仅绘静态帧");
+  slider.writeSettings({ motion: "full" }, env.win);
+  assert.equal(controlledQueue.length, 1, "切回 full 且位于 High 时应自动恢复 RAF");
+
+  // 停帧条件 3：页面隐藏 (document.hidden = true) 与窗口失焦 (blur) -> 立即 cancelAnimationFrame
+  env.doc.hidden = true;
+  env.doc.dispatchEvent({ type: "visibilitychange" });
+  assert.equal(controlledQueue.length, 0, "document.hidden === true 时必须立即 cancelAnimationFrame");
+  env.doc.hidden = false;
+  env.doc.dispatchEvent({ type: "visibilitychange" });
+  assert.equal(controlledQueue.length, 1, "页面恢复可见后应无缝恢复 RAF");
+
+  env.win.dispatchEvent({ type: "blur" });
+  assert.equal(controlledQueue.length, 0, "窗口 blur 休眠时必须立即停帧");
+  env.win.dispatchEvent({ type: "focus" });
+  assert.equal(controlledQueue.length, 1, "窗口 focus 唤醒后应恢复 RAF");
+
+  // 停帧条件 4：切换为非星穹皮肤或单档锁定 (.is-locked) -> 立即停帧
+  curTheme = "codex";
+  mounted2.refresh();
+  assert.equal(controlledQueue.length, 0, "非星穹皮肤 (codex) 下星穹 RAF 必须保持 0 空转");
+  curTheme = "gemini";
+  mounted2.refresh();
+  assert.equal(controlledQueue.length, 1, "切回星穹皮肤后应恢复 RAF");
+
+  curLocked = true;
+  mounted2.refresh();
+  assert.equal(controlledQueue.length, 0, "单档锁定 (.is-locked) 时必须立即停帧");
+
+  // 解锁并快速对齐回 High（避免单档归零后产生额外的物理补间 RAF），继续验证停帧条件 5
+  slider.writeSettings({ motion: "quick" }, env.win);
+  curLocked = false;
+  mounted2.refresh();
+  slider.writeSettings({ motion: "full" }, env.win);
+  assert.equal(controlledQueue.length, 1);
+
+  // 停帧条件 5：元素脱离文档 (!isConnected) 与 unmount() 彻底释放
+  env.body.removeChild(container);
+  stepOneRaf(2200);
+  assert.equal(controlledQueue.length, 0, "元素脱离文档 (!isConnected) 后下一帧必须自停不再续订");
+
+  env.body.appendChild(container);
+  mounted2.refresh();
+  assert.equal(controlledQueue.length, 1);
+  const lastRo = env.roInstances[env.roInstances.length - 1];
+  mounted2.unmount();
+  assert.equal(controlledQueue.length, 0, "unmount() 必须立即取消全部 RAF");
+  assert.equal(lastRo.disconnected, true, "unmount() 必须断开 ResizeObserver");
+});
+
+await test("30. 单页合体演示主页契约：dist/index.html 真实运行 client.js、四胶囊一页切换与外围星空零空转停帧", async () => {
+  await import("../preview/make-preview.mjs");
+  const distIndex = path.join(__rootDir, "dist", "index.html");
+  const previewPanel = path.join(__rootDir, "preview", "panel.html");
+  const legacyClassic = path.join(__rootDir, "dist", "classic.html");
+  const legacyPreviewIndex = path.join(__rootDir, "preview", "index.html");
+
+  assert.equal(fs.existsSync(distIndex), true, "应生成单页合体首页 dist/index.html");
+  assert.equal(fs.existsSync(previewPanel), true, "应生成本地单页演示 preview/panel.html");
+  assert.equal(fs.existsSync(legacyClassic), false, "不得残留旧版双页拆分产物 dist/classic.html");
+  assert.equal(fs.existsSync(legacyPreviewIndex), false, "不得残留旧版双页拆分产物 preview/index.html");
+
+  const html = fs.readFileSync(distIndex, "utf8");
+  assert.ok(html.includes("installCodexEffortSlider"), "单页演示必须直接内联并运行真实 lib/client.js");
+  assert.ok(!html.includes("<iframe"), "单页合体主页不得再使用双页 iframe 拆分");
+  assert.ok(html.includes('id="observatory-canvas"'), "应包含全屏 17 星双子座观星台画布");
+  assert.ok(html.includes('id="story-modal"'), "应包含北河二 ✦ DEC 06 观测密笺彩蛋弹窗");
+  assert.ok(html.includes("startWishShower"), "应包含北河三 ✦ WISH 7 秒此刻星雨彩蛋");
+  assert.ok(html.includes("pauseObservatoryLoop"), "切出星穹样式时必须具备立即暂停外围星空 RAF 的零空转机制");
+
+  for (const modelName of [
+    "Gemini Neon",
+    "Gemini Carbon",
+    "Gemini Helium",
+    "Gemini Hydrogen",
+    "Orchestrator",
+    "Claude Opus 5.5",
+    "Claude Sonnet 5.5"
+  ]) {
+    assert.ok(html.includes(modelName), `演示页模型列表应包含 ${modelName}`);
+  }
+  for (const pillId of ["pill-gemini", "pill-orchestrator", "pill-codex", "pill-claude"]) {
+    assert.ok(html.includes(`id="${pillId}"`), `演示页应保留风格胶囊 #${pillId}`);
+  }
 });
 
 console.log(`All ${passedCount} test suites passed!`);

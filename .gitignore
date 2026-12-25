@@ -27,3 +27,5 @@ video/
 *.webm
 __pycache__/
 *.pyc
+
+thymos-dual-g
