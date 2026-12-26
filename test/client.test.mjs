@@ -1547,10 +1547,25 @@ function createPerfTestEnv(opts = {}) {
       if (idx >= 0) arr.splice(idx, 1);
     },
     dispatchEvent(ev) {
+      let immediateStopped = false;
+      const origStopImm = ev && typeof ev.stopImmediatePropagation === "function" ? ev.stopImmediatePropagation.bind(ev) : null;
+      if (ev && typeof ev === "object") {
+        ev.stopImmediatePropagation = () => {
+          immediateStopped = true;
+          if (origStopImm) origStopImm();
+        };
+      }
       const cap = (docListeners.get(ev.type + ":c") || []).slice();
-      for (const fn of cap) fn(ev);
+      for (const fn of cap) {
+        if (immediateStopped) break;
+        fn(ev);
+      }
+      immediateStopped = false;
       const bub = (docListeners.get(ev.type + ":b") || []).slice();
-      for (const fn of bub) fn(ev);
+      for (const fn of bub) {
+        if (immediateStopped) break;
+        fn(ev);
+      }
       return true;
     }
   };
@@ -1634,18 +1649,37 @@ function createPerfTestEnv(opts = {}) {
     cancelAnimationFrame(id) {
       rafQueue = rafQueue.filter((item) => item.id !== id);
     },
-    addEventListener(type, fn) {
-      if (!winListeners.has(type)) winListeners.set(type, []);
-      winListeners.get(type).push(fn);
+    addEventListener(type, fn, capture) {
+      const key = type + (capture ? ":c" : ":b");
+      if (!winListeners.has(key)) winListeners.set(key, []);
+      winListeners.get(key).push(fn);
     },
-    removeEventListener(type, fn) {
-      const arr = winListeners.get(type) || [];
+    removeEventListener(type, fn, capture) {
+      const key = type + (capture ? ":c" : ":b");
+      const arr = winListeners.get(key) || [];
       const idx = arr.indexOf(fn);
       if (idx >= 0) arr.splice(idx, 1);
     },
     dispatchEvent(ev) {
-      const arr = (winListeners.get(ev.type) || []).slice();
-      for (const fn of arr) fn(ev);
+      let immediateStopped = false;
+      const origStopImm = ev && typeof ev.stopImmediatePropagation === "function" ? ev.stopImmediatePropagation.bind(ev) : null;
+      if (ev && typeof ev === "object") {
+        ev.stopImmediatePropagation = () => {
+          immediateStopped = true;
+          if (origStopImm) origStopImm();
+        };
+      }
+      const cap = (winListeners.get(ev.type + ":c") || []).slice();
+      for (const fn of cap) {
+        if (immediateStopped) break;
+        fn(ev);
+      }
+      immediateStopped = false;
+      const bub = (winListeners.get(ev.type + ":b") || []).slice();
+      for (const fn of bub) {
+        if (immediateStopped) break;
+        fn(ev);
+      }
       return true;
     }
   };
@@ -4395,9 +4429,107 @@ await test("27. V21「星穹」皮肤契约：默认经典 Codex 兼容、模型
   assert.equal(labelEl.textContent, "推理等级");
 
   obs.stop();
+
+  // 6. 黑夜 <-> 白天主题切换（菜单关闭态）：对话框触发按钮 High 档颜色与右键面板 .is-light 必须立即实时切换
+  const themeEnv = createPerfTestEnv({
+    withMO: true,
+    withRO: true,
+    settingsJson: JSON.stringify({ v: 1, geminiStyle: "gemini", geminiThumb: "bridge-evo", motion: "full", ticks: "highlight" })
+  });
+  themeEnv.doc.documentElement.classList.add("dark");
+
+  let isHostLightBg = false;
+  const mqlChangeCbs = [];
+  themeEnv.win.getComputedStyle = (el) => {
+    if (el === themeEnv.body) {
+      // 模拟 body 背景透明、背景设在 documentElement 的真实桌面宿主
+      return { backgroundColor: "rgba(0, 0, 0, 0)", color: isHostLightBg ? "rgb(24, 24, 27)" : "rgb(244, 244, 248)" };
+    }
+    return {
+      backgroundColor: isHostLightBg ? "rgb(250, 250, 252)" : "rgb(18, 18, 24)",
+      colorScheme: isHostLightBg ? "light" : "dark"
+    };
+  };
+  themeEnv.win.matchMedia = (q) => ({
+    matches: q.includes("light") ? isHostLightBg : !isHostLightBg,
+    addEventListener(_ev, cb) {
+      if (q.includes("prefers-color-scheme")) mqlChangeCbs.push(cb);
+    },
+    removeEventListener(_ev, cb) {
+      const idx = mqlChangeCbs.indexOf(cb);
+      if (idx >= 0) mqlChangeCbs.splice(idx, 1);
+    }
+  });
+
+  const trigBtn = themeEnv.makeNode("button");
+  trigBtn.setAttribute("data-testid", "model-selector-trigger");
+  const trigOuter = themeEnv.makeNode("span");
+  trigOuter.classList.add("min-w-0");
+  const trigEffort = themeEnv.makeNode("span");
+  trigEffort.classList.add("opacity-70");
+  trigEffort.textContent = " High";
+  trigOuter.appendChild(trigEffort);
+  trigBtn.appendChild(trigOuter);
+  themeEnv.body.appendChild(trigBtn);
+
+  const fourOpts = [
+    { label: "Gemini Neon (Low)", value: 1 },
+    { label: "Gemini Neon (Medium)", value: 2 },
+    { label: "Gemini Neon (High)", value: 3 },
+    { label: "Gemini Neon (Extra High)", value: 4 }
+  ];
+  trigBtn.__reactFiber$theme = {
+    memoizedProps: {
+      open: false,
+      setIsOpen() {},
+      setSelectedModel() {},
+      modelOptions: fourOpts,
+      selectedModel: fourOpts[2] // 4 档中的 High (index 2)
+    },
+    return: null
+  };
+
+  const themeObs = slider.installAntigravityObserver({ document: themeEnv.doc, window: themeEnv.win });
+  themeEnv.flushRaf();
+  assert.equal(trigEffort.style.color, "#e096c6", "黑夜主题下 4 档 Gemini High 触发词应为暮玫绒粉色 #e096c6");
+
+  // 同时打开右键设置面板，验证明暗底色也会跟随切换
+  const closeThemeSet = slider.openSettingsPanel({ document: themeEnv.doc, window: themeEnv.win, x: 20, y: 20 });
+  const themeSetPanel = themeEnv.doc.querySelector(".ces-set");
+  assert.equal(themeSetPanel.classList.contains("is-light"), false, "黑夜主题下右键面板不应带 .is-light");
+
+  // 场景 A：仅移除 html.dark（不加 .light）并切换亮色背景 -> 触发观察器后无需打开模型菜单即立刻变为白天月雾色 #8240cf
+  themeEnv.doc.documentElement.classList.remove("dark");
+  isHostLightBg = true;
+  const themeMos = themeEnv.moInstances.filter((o) => o.target === themeEnv.doc.documentElement);
+  assert.ok(themeMos.length >= 1, "应挂载主题属性观察器");
+  for (const mo of themeMos) mo.trigger([{ type: "attributes", target: themeEnv.doc.documentElement }]);
+  themeEnv.flushRaf();
+  assert.equal(trigEffort.style.color, "#8240cf", "切换白天主题后无需打开模型菜单，对话框触发按钮 High 必须立即变为月雾色 #8240cf");
+  assert.equal(themeSetPanel.classList.contains("is-light"), true, "切换白天主题后已打开的右键面板应实时切换为 .is-light");
+
+  // 场景 B：通过系统 prefers-color-scheme 切回黑夜 -> 触发按钮与右键面板同步切回黑夜
+  isHostLightBg = false;
+  themeEnv.doc.documentElement.classList.add("dark");
+  assert.ok(mqlChangeCbs.length >= 2, "观察器与右键面板均应监听 prefers-color-scheme change 事件");
+  for (const cb of mqlChangeCbs.slice()) cb();
+  themeEnv.flushRaf();
+  assert.equal(trigEffort.style.color, "#e096c6", "切回黑夜主题后触发按钮 High 应立即恢复粉色 #e096c6");
+  assert.equal(themeSetPanel.classList.contains("is-light"), false);
+
+  // 场景 C：通过 body.vscode-light + window focus 复核切回白天
+  themeEnv.doc.documentElement.classList.remove("dark");
+  themeEnv.body.classList.add("vscode-light");
+  isHostLightBg = true;
+  themeEnv.win.dispatchEvent({ type: "focus" });
+  themeEnv.flushRaf();
+  assert.equal(trigEffort.style.color, "#8240cf", "窗口切回 focus 时检测到 body.vscode-light 也应立即更新触发按钮颜色");
+
+  closeThemeSet();
+  themeObs.stop();
 });
 
-await test("28. 右键 .ces-set 四组外观项常驻无折叠与 Desktop/IDE 桥接双向热同步", async () => {
+await test("28. 右键 .ces-set 按需显隐星穹按钮、全面保活防误关、并排防遮挡定位与双向热同步", async () => {
   const env = createPerfTestEnv();
   env.win.navigator = { language: "zh-CN", languages: ["zh-CN"] };
 
@@ -4428,12 +4560,41 @@ await test("28. 右键 .ces-set 四组外观项常驻无折叠与 Desktop/IDE �
   const inst = slider.installCodexEffortSlider({ document: env.doc, window: env.win });
   await Promise.resolve();
 
+  // 模拟在插件初始化后才打开的 Antigravity 宿主模型菜单及捕获级 outside-press 监听器
+  let hostMenuDismissed = 0;
+  const onHostOutsidePress = (ev) => {
+    if (!modelMenu.contains(ev.target)) {
+      hostMenuDismissed += 1;
+    }
+  };
+  env.doc.addEventListener("pointerdown", onHostOutsidePress, true);
+  env.doc.addEventListener("mousedown", onHostOutsidePress, true);
+
+  const modelMenu = env.makeNode("div");
+  modelMenu.setAttribute("role", "menu");
+  modelMenu.setAttribute("data-testid", "model-selector-panel");
+  modelMenu.getBoundingClientRect = () => ({ left: 40, top: 220, right: 320, bottom: 620, width: 280, height: 400 });
+  const sliderSection = env.makeNode("div");
+  sliderSection.classList.add("ces-ag-section");
+  modelMenu.appendChild(sliderSection);
+  env.body.appendChild(modelMenu);
+
+  const origCE = env.doc.createElement.bind(env.doc);
+  env.doc.createElement = (tag) => {
+    const el = origCE(tag);
+    if (String(tag).toLowerCase() === "div") {
+      el.getBoundingClientRect = () => ({ left: 0, top: 0, width: 316, height: 320 });
+    }
+    return el;
+  };
+
   const closePanel = slider.openSettingsPanel({
     document: env.doc,
     window: env.win,
     bridge,
-    x: 24,
-    y: 24
+    x: 100,
+    y: 500,
+    anchorElement: modelMenu
   });
   await Promise.resolve();
 
@@ -4443,31 +4604,92 @@ await test("28. 右键 .ces-set 四组外观项常驻无折叠与 Desktop/IDE �
   assert.deepEqual(
     groupLabels,
     ["Gemini 滑条风格", "星穹按钮样式", "动画效果", "已到达档位的刻度点"],
-    "四组外观设置必须按置顶顺序全部常驻显示，不做条件折叠"
+    "外观分组顺序应保持一致"
   );
 
-  // 点击「星穹」与「星盘」：立即写入本地设置并经 bridge.saveConfig 透传宿主
+  // 1. 默认经典 Codex 下必须隐藏星穹按钮样式组
+  const thumbGroup = panel.querySelector('[data-ces-group="geminiThumb"]');
+  assert.ok(thumbGroup, "应标记 data-ces-group='geminiThumb'");
+  assert.equal(thumbGroup.hidden, true, "经典 Codex 样式下应隐藏星穹按钮样式组");
+
+  // 2. 右键面板应优先贴在模型菜单右外侧并排弹出，不遮挡模型菜单与滑条
+  assert.ok(parseFloat(panel.style.left) >= 330, `锚点在左侧时右键面板应贴在右外侧并排 (left=${panel.style.left})`);
+
+  // 真实 W3C 三阶段事件传播辅助器（window 捕获 -> doc 捕获 -> 目标触发 -> 祖先冒泡 -> doc 冒泡 -> window 冒泡）
+  // 一旦捕获阶段调用 stopPropagation/stopImmediatePropagation，严格阻断事件下发至目标元素
+  function dispatchFullDomEvent(type, targetEl) {
+    let propagationStopped = false;
+    let defaultPrevented = false;
+    const ev = {
+      type,
+      target: targetEl,
+      stopPropagation() { propagationStopped = true; },
+      stopImmediatePropagation() { propagationStopped = true; },
+      preventDefault() { defaultPrevented = true; }
+    };
+    env.win.dispatchEvent(ev);
+    if (propagationStopped) return { propagationStopped, defaultPrevented, reachedTarget: false };
+    env.doc.dispatchEvent(ev);
+    if (propagationStopped) return { propagationStopped, defaultPrevented, reachedTarget: false };
+    // 目标节点执行监听
+    targetEl.dispatch(type, ev);
+    // 沿祖先冒泡（含 .ces-set 面板自身冒泡拦截）
+    let cur = targetEl.parentNode;
+    while (cur && !propagationStopped) {
+      if (typeof cur.dispatch === "function") cur.dispatch(type, ev);
+      cur = cur.parentNode;
+    }
+    if (!propagationStopped) {
+      env.doc.dispatchEvent({ ...ev, type: "__host_bubble_" + type });
+    }
+    return { propagationStopped, defaultPrevented, reachedTarget: true };
+  }
+
+  // 3. 点击「星穹」：pointerdown/mousedown 阻断宿主捕获监听，click 必须完整到达按钮触发切档，且面板冒泡拦截不回流宿主
   const allOptBtns = panel.querySelectorAll(".ces-set-opt");
   const btnCelestial = allOptBtns.find((b) => b.textContent === "星穹");
   const btnAstrolabe = allOptBtns.find((b) => b.textContent === "星盘");
   assert.ok(btnCelestial && btnAstrolabe);
 
-  btnCelestial.dispatch("click", {});
-  btnAstrolabe.dispatch("click", {});
-  await Promise.resolve();
+  const pdRes = dispatchFullDomEvent("pointerdown", btnCelestial);
+  const mdRes = dispatchFullDomEvent("mousedown", btnCelestial);
+  const ckRes = dispatchFullDomEvent("click", btnCelestial);
+  assert.equal(hostMenuDismissed, 0, "点击右键菜单内选项不得穿透触发宿主关闭背后模型菜单");
+  assert.equal(pdRes.propagationStopped, true, "pointerdown 应在捕获护盾截断防止触发宿主 outside-press");
+  assert.equal(mdRes.defaultPrevented, true, "点击按钮 mousedown 应 preventDefault 防止抢走模型菜单焦点");
+  assert.equal(ckRes.reachedTarget, true, "click 事件绝不可在 window/document 捕获阶段被截断，必须正常抵达按钮");
+  assert.equal(ckRes.propagationStopped, true, "click 应在 .ces-set 面板冒泡阶段拦截防止回流宿主");
+  assert.equal(env.doc.querySelector(".ces-set"), panel, "点击选项后右键面板必须保持打开便于继续对比");
+  assert.equal(thumbGroup.hidden, false, "切换至星穹后应立即显示三个星穹按钮样式");
 
+  // 镜像前缀输入框 mousedown 不得被 preventDefault 阻断聚焦
+  const mirrorInput = panel.querySelector(".ces-set-input");
+  const inputMdRes = dispatchFullDomEvent("mousedown", mirrorInput);
+  assert.equal(inputMdRes.defaultPrevented, false, "文本输入框 mousedown 必须允许正常聚焦编辑");
+
+  // 通过完整三阶段 click 连续切换「星盘」并透传宿主 state.json
+  const astroRes = dispatchFullDomEvent("click", btnAstrolabe);
+  assert.equal(astroRes.reachedTarget, true, "连续点击星盘按钮必须正常抵达目标");
+  await Promise.resolve();
   assert.equal(slider.readSettings(env.win).geminiStyle, "gemini");
   assert.equal(slider.readSettings(env.win).geminiThumb, "astrolabe-evo");
   assert.equal(hostState.geminiStyle, "gemini", "本地切换星穹风格应同步至宿主 state.json");
   assert.equal(hostState.geminiThumb, "astrolabe-evo", "本地切换星穹按钮应同步至宿主 state.json");
 
-  // 远端推送变更（如在 IDE / Sidecar 切为浑天仪）：实时热同步回本地与打开的菜单
+  // 4. 全面保活：去拖动/点击滑条区域与模型菜单时，右键面板依然保持打开；点击外部空白才关闭
+  env.doc.dispatchEvent({ type: "pointerdown", target: sliderSection, stopPropagation() {}, preventDefault() {} });
+  assert.equal(env.doc.querySelector(".ces-set"), panel, "操作滑条试手感期间右键面板应保持常驻不关");
+  env.doc.dispatchEvent({ type: "pointerdown", target: modelMenu, stopPropagation() {}, preventDefault() {} });
+  assert.equal(env.doc.querySelector(".ces-set"), panel, "在模型菜单内切换模型对比期间右键面板应保持常驻不关");
+
+  // 5. 远端推送变更（如在 IDE / Sidecar 切为浑天仪或切回 Codex）：实时热同步按钮与显隐
   stateChangedCb({ ...hostState, geminiThumb: "armillary-evo" });
   assert.equal(slider.readSettings(env.win).geminiThumb, "armillary-evo");
   const btnArmillary = allOptBtns.find((b) => b.textContent === "浑天仪");
   assert.equal(btnArmillary.classList.contains("is-on"), true);
+  assert.equal(thumbGroup.hidden, false);
 
-  // 点击「恢复默认」：复位回经典 Codex + 双子拱桥 + 完整动画 + 亮白刻度点
+  // 点击「恢复默认」：复位回经典 Codex + 双子拱桥，星穹按钮组重新自动隐藏
   const resetBtn = panel.querySelectorAll(".ces-set-btn").find((b) => b.textContent === "恢复默认");
   resetBtn.dispatch("click", {});
   await Promise.resolve();
@@ -4475,7 +4697,33 @@ await test("28. 右键 .ces-set 四组外观项常驻无折叠与 Desktop/IDE �
   assert.equal(slider.readSettings(env.win).geminiThumb, "bridge-evo");
   assert.equal(hostState.geminiStyle, "codex");
   assert.equal(hostState.geminiThumb, "bridge-evo");
+  assert.equal(thumbGroup.hidden, true, "恢复默认切回经典 Codex 后应重新隐藏星穹按钮样式");
 
+  // 点击菜单与设置面板之外的空白区域：立即关闭右键面板
+  env.doc.dispatchEvent({ type: "pointerdown", target: env.body, stopPropagation() {}, preventDefault() {} });
+  assert.equal(env.doc.querySelector(".ces-set"), null, "点击外部空白区域应关闭右键面板");
+
+  // 6. 锚点靠视口右侧时自动切换至左外侧并排不遮挡
+  modelMenu.getBoundingClientRect = () => ({ left: 860, top: 220, right: 1140, bottom: 620, width: 280, height: 400 });
+  const closeLeftPanel = slider.openSettingsPanel({
+    document: env.doc,
+    window: env.win,
+    bridge,
+    x: 1000,
+    y: 500,
+    anchorElement: modelMenu
+  });
+  const leftPanel = env.doc.querySelector(".ces-set");
+  assert.ok(parseFloat(leftPanel.style.left) + 316 <= 850, `锚点靠右时右键面板应贴在左外侧并排 (left=${leftPanel.style.left})`);
+  closeLeftPanel();
+
+  // 7. Sidecar 面板同步包含经典 Codex 隐藏星穹按钮组逻辑
+  const sidecarHtml = fs.readFileSync(path.join(__rootDir, "lib", "sidecar-panel.html"), "utf8");
+  assert.ok(sidecarHtml.includes('id="geminiThumbRow"'), "Sidecar 面板应包含 #geminiThumbRow 容器");
+  assert.ok(sidecarHtml.includes('geminiThumbRow.hidden = state.geminiStyle !== "gemini"'), "Sidecar 面板应按 geminiStyle 联动显隐星穹按钮组");
+
+  env.doc.removeEventListener("pointerdown", onHostOutsidePress, true);
+  env.doc.removeEventListener("mousedown", onHostOutsidePress, true);
   closePanel();
   inst.stop();
 });

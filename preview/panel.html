@@ -2256,19 +2256,44 @@
     return map;
   }
 
+  function parseCssColorLuminance(colorStr) {
+    if (!colorStr || typeof colorStr !== "string") return null;
+    var parts = colorStr.match(/[\d.]+/g);
+    if (!parts || parts.length < 3) return null;
+    if (parts.length > 3 && Number(parts[3]) < 0.5) return null;
+    return (0.2126 * Number(parts[0]) + 0.7152 * Number(parts[1]) + 0.0722 * Number(parts[2])) / 255;
+  }
+
   function surfaceIsDark(win, doc) {
     try {
       var d = doc || (typeof document !== "undefined" ? document : null);
       var w = win || (typeof window !== "undefined" ? window : globalRoot);
-      if (!d || !d.body || !w) return true;
-      if (d.documentElement && d.documentElement.classList.contains("dark")) return true;
-      if (d.body && d.body.classList.contains("dark")) return true;
-      var bg = (w.getComputedStyle && w.getComputedStyle(d.body).backgroundColor) || "";
-      var parts = bg.match(/[\d.]+/g);
-      if (!parts || parts.length < 3) return true;
-      if (parts.length > 3 && Number(parts[3]) < 0.5) return true;
-      var luminance = (0.2126 * Number(parts[0]) + 0.7152 * Number(parts[1]) + 0.0722 * Number(parts[2])) / 255;
-      return luminance < 0.5;
+      if (!d || !w) return true;
+      var fastDark = fastThemeAttrIsDark(d);
+      if (fastDark !== null) return fastDark;
+
+      if (typeof w.getComputedStyle === "function") {
+        var bodyStyle = d.body ? w.getComputedStyle(d.body) : null;
+        var bodyLum = parseCssColorLuminance(bodyStyle && bodyStyle.backgroundColor);
+        if (bodyLum !== null) return bodyLum < 0.5;
+
+        var rootStyle = d.documentElement ? w.getComputedStyle(d.documentElement) : null;
+        var rootLum = parseCssColorLuminance(rootStyle && rootStyle.backgroundColor);
+        if (rootLum !== null) return rootLum < 0.5;
+
+        var scheme = String((rootStyle && rootStyle.colorScheme) || (bodyStyle && bodyStyle.colorScheme) || "").toLowerCase();
+        if (scheme.indexOf("light") >= 0 && scheme.indexOf("dark") < 0) return false;
+        if (scheme.indexOf("dark") >= 0 && scheme.indexOf("light") < 0) return true;
+
+        var textLum = parseCssColorLuminance((bodyStyle && bodyStyle.color) || (rootStyle && rootStyle.color));
+        if (textLum !== null) return textLum >= 0.5;
+      }
+
+      if (typeof w.matchMedia === "function") {
+        var mqLight = w.matchMedia("(prefers-color-scheme: light)");
+        if (mqLight && mqLight.matches) return false;
+      }
+      return true;
     } catch (err) {
       return true;
     }
@@ -4513,6 +4538,7 @@
     ".ces-set {",
     "  position: fixed;",
     "  z-index: 2147483646;",
+    "  pointer-events: auto !important;",
     "  width: 316px;",
     "  max-width: calc(100vw - 20px);",
     "  max-height: calc(100vh - 20px);",
@@ -4736,6 +4762,9 @@
     "}",
     ".ces-set-group {",
     "  margin-bottom: 10px;",
+    "}",
+    ".ces-set-group[hidden] {",
+    "  display: none !important;",
     "}",
     ".ces-set-label {",
     "  margin-bottom: 5px;",
@@ -5224,27 +5253,59 @@
 
     var x = typeof opts.x === "number" ? opts.x : 120;
     var y = typeof opts.y === "number" ? opts.y : 120;
+    var anchorElement = opts.anchorElement || null;
 
     function positionPanel() {
       var MARGIN = 10;
       var FLIP_GAP = 6;
+      var SIDE_GAP = 10;
       var vw = (win && win.innerWidth) || (doc.documentElement && doc.documentElement.clientWidth) || 800;
       var vh = (win && win.innerHeight) || (doc.documentElement && doc.documentElement.clientHeight) || 600;
       var rect = typeof panel.getBoundingClientRect === "function" ? panel.getBoundingClientRect() : null;
       var rectW = rect && rect.width > 0 ? rect.width : 316;
       var rectH = rect && rect.height > 0 ? rect.height : (bridge ? 560 : 300);
 
-      var targetLeft = x + rectW + MARGIN <= vw ? x : vw - rectW - MARGIN;
-      var clampedLeft = Math.max(MARGIN, Math.min(Math.max(MARGIN, vw - rectW - MARGIN), targetLeft));
-
-      var targetTop;
-      if (y + rectH + MARGIN <= vh) {
-        targetTop = y;
-      } else if (y - rectH - FLIP_GAP >= MARGIN) {
-        targetTop = y - rectH - FLIP_GAP;
-      } else {
-        targetTop = vh - rectH - MARGIN;
+      var anchorRect = null;
+      if (anchorElement && anchorElement.isConnected !== false && typeof anchorElement.getBoundingClientRect === "function") {
+        try {
+          var ar = anchorElement.getBoundingClientRect();
+          if (ar && ar.width > 0 && ar.height > 0) {
+            anchorRect = ar;
+          }
+        } catch (err) {
+          anchorRect = null;
+        }
       }
+
+      var targetLeft;
+      var targetTop;
+      var placedBeside = false;
+
+      if (anchorRect) {
+        if (anchorRect.right + SIDE_GAP + rectW + MARGIN <= vw) {
+          targetLeft = anchorRect.right + SIDE_GAP;
+          placedBeside = true;
+        } else if (anchorRect.left - SIDE_GAP - rectW >= MARGIN) {
+          targetLeft = anchorRect.left - SIDE_GAP - rectW;
+          placedBeside = true;
+        }
+      }
+
+      if (placedBeside) {
+
+        targetTop = anchorRect.bottom - rectH;
+      } else {
+        targetLeft = x + rectW + MARGIN <= vw ? x : vw - rectW - MARGIN;
+        if (y + rectH + MARGIN <= vh) {
+          targetTop = y;
+        } else if (y - rectH - FLIP_GAP >= MARGIN) {
+          targetTop = y - rectH - FLIP_GAP;
+        } else {
+          targetTop = vh - rectH - MARGIN;
+        }
+      }
+
+      var clampedLeft = Math.max(MARGIN, Math.min(Math.max(MARGIN, vw - rectW - MARGIN), targetLeft));
       var clampedTop = Math.max(MARGIN, Math.min(Math.max(MARGIN, vh - rectH - MARGIN), targetTop));
 
       panel.style.left = Math.round(clampedLeft) + "px";
@@ -5271,6 +5332,7 @@
     appearancePane.setAttribute("data-ces-section", "appearance");
 
     var optButtons = [];
+    var geminiThumbGroupEl = null;
     function refreshActiveButtons() {
       var cur = readSettings(win);
       for (var i = 0; i < optButtons.length; i += 1) {
@@ -5279,6 +5341,14 @@
         if (isOn) item.btn.classList.add("is-on");
         else item.btn.classList.remove("is-on");
         item.btn.setAttribute("aria-pressed", isOn ? "true" : "false");
+      }
+      if (geminiThumbGroupEl) {
+        var shouldHideThumb = cur.geminiStyle !== "gemini";
+        var visibilityChanged = Boolean(geminiThumbGroupEl.hidden) !== shouldHideThumb;
+        geminiThumbGroupEl.hidden = shouldHideThumb;
+        if (visibilityChanged && panel.parentNode) {
+          positionPanel();
+        }
       }
     }
 
@@ -5321,6 +5391,10 @@
         var i18nGroup = SCHEMA_I18N_KEYS[schemaItem.key] || null;
         var group = doc.createElement("div");
         group.className = "ces-set-group";
+        group.setAttribute("data-ces-group", schemaItem.key);
+        if (schemaItem.key === "geminiThumb") {
+          geminiThumbGroupEl = group;
+        }
         var label = doc.createElement("div");
         label.className = "ces-set-label";
         label.textContent = i18nGroup ? t(locale, i18nGroup.label) : schemaItem.label;
@@ -5788,12 +5862,64 @@
       refreshActiveButtons();
     }, win);
 
+    function isEditableControl(target) {
+      if (!target) return false;
+      var tag = String(target.tagName || "").toUpperCase();
+      return tag === "INPUT" || tag === "TEXTAREA" || Boolean(target.isContentEditable);
+    }
+
+    function stopPanelBubble(ev) {
+      if (!ev) return;
+      if (typeof ev.stopPropagation === "function") ev.stopPropagation();
+    }
+    function stopPanelPressBubble(ev) {
+      if (!ev) return;
+      if (typeof ev.stopPropagation === "function") ev.stopPropagation();
+      if (ev.type === "mousedown" && !isEditableControl(ev.target) && typeof ev.preventDefault === "function") {
+        ev.preventDefault();
+      }
+    }
+
+    panel.addEventListener("pointerdown", stopPanelPressBubble);
+    panel.addEventListener("mousedown", stopPanelPressBubble);
+    panel.addEventListener("pointerup", stopPanelBubble);
+    panel.addEventListener("mouseup", stopPanelBubble);
+    panel.addEventListener("click", stopPanelBubble);
+    panel.addEventListener("focusin", stopPanelBubble);
+    panel.addEventListener("focusout", stopPanelBubble);
+
+    function syncPanelSurfaceTheme() {
+      var darkNow = true;
+      try {
+        darkNow = surfaceIsDark(win, doc);
+      } catch (err) {
+        darkNow = true;
+      }
+      if (panel.classList) {
+        if (darkNow) panel.classList.remove("is-light");
+        else panel.classList.add("is-light");
+      }
+    }
+
+    var offPanelTheme = observeHostThemeChanges(doc, win, syncPanelSurfaceTheme);
+
     function closePanel() {
       offSettings();
+      if (offPanelTheme) {
+        try { offPanelTheme(); } catch (err) {}
+        offPanelTheme = null;
+      }
       if (offBridgeState) {
         try { offBridgeState(); } catch (err) {}
         offBridgeState = null;
       }
+      panel.removeEventListener("pointerdown", stopPanelPressBubble);
+      panel.removeEventListener("mousedown", stopPanelPressBubble);
+      panel.removeEventListener("pointerup", stopPanelBubble);
+      panel.removeEventListener("mouseup", stopPanelBubble);
+      panel.removeEventListener("click", stopPanelBubble);
+      panel.removeEventListener("focusin", stopPanelBubble);
+      panel.removeEventListener("focusout", stopPanelBubble);
       doc.removeEventListener("pointerdown", onDocPointerDown, true);
       doc.removeEventListener("keydown", onDocKeyDown, true);
       if (win && typeof win.removeEventListener === "function") {
@@ -5807,14 +5933,31 @@
       closePanel();
     });
 
+    function isKeepAliveInteractiveTarget(target) {
+      if (!target) return false;
+      if (panel.contains(target)) return true;
+      if (typeof target.closest === "function") {
+        if (
+          target.closest(
+            ".ces-ag-section, .ces-inline, .ces-root, [data-testid='model-selector-panel'], [data-testid='orchestrator-picker-row']"
+          )
+        ) {
+          return true;
+        }
+      }
+      return false;
+    }
+
     function onDocPointerDown(ev) {
-      if (!panel.contains(ev.target)) {
+      if (!isKeepAliveInteractiveTarget(ev && ev.target)) {
         closePanel();
       }
     }
     function onDocKeyDown(ev) {
       if (ev && ev.key === "Escape") {
-        ev.stopPropagation();
+        if (typeof ev.preventDefault === "function") ev.preventDefault();
+        if (typeof ev.stopPropagation === "function") ev.stopPropagation();
+        if (typeof ev.stopImmediatePropagation === "function") ev.stopImmediatePropagation();
         closePanel();
       }
     }
@@ -5847,6 +5990,40 @@
       return target.closest(".ces-inline, .ces-root, .ces-ag-effort-row");
     }
 
+    function isInsideSettingsPanel(target) {
+      if (!target || typeof target.closest !== "function") return false;
+      return Boolean(target.closest(".ces-set"));
+    }
+
+    function isEditableSettingsTarget(target) {
+      if (!target) return false;
+      var tag = String(target.tagName || "").toUpperCase();
+      return tag === "INPUT" || tag === "TEXTAREA" || Boolean(target.isContentEditable);
+    }
+
+    function resolveSettingsAnchor(host) {
+      if (!host || typeof host.closest !== "function") return host || null;
+      return (
+        host.closest('[role="menu"]') ||
+        host.closest('[data-testid="model-selector-panel"]') ||
+        host
+      );
+    }
+
+    function onDocSettingsCaptureGuard(ev) {
+      if (!ev || !isInsideSettingsPanel(ev.target)) return;
+      if (typeof ev.stopImmediatePropagation === "function") {
+        ev.stopImmediatePropagation();
+      }
+      if (
+        ev.type === "mousedown" &&
+        !isEditableSettingsTarget(ev.target) &&
+        typeof ev.preventDefault === "function"
+      ) {
+        ev.preventDefault();
+      }
+    }
+
     function clearLongPress() {
       if (longPressTimer !== null) {
         clearTimeout(longPressTimer);
@@ -5865,7 +6042,8 @@
         document: doc,
         window: win,
         x: ev.clientX || 120,
-        y: ev.clientY || 120
+        y: ev.clientY || 120,
+        anchorElement: resolveSettingsAnchor(host)
       });
     }
 
@@ -5881,12 +6059,14 @@
           document: doc,
           window: win,
           x: rect.left,
-          y: rect.bottom + 4
+          y: rect.bottom + 4,
+          anchorElement: resolveSettingsAnchor(host)
         });
       }
     }
 
     function onPointerDown(ev) {
+      if (isInsideSettingsPanel(ev && ev.target)) return;
       var host = isInsideSlider(ev.target);
       if (!host || ev.button === 2) return;
       clearLongPress();
@@ -5898,7 +6078,8 @@
           document: doc,
           window: win,
           x: (pressStartPos && pressStartPos.x) || 120,
-          y: (pressStartPos && pressStartPos.y) || 120
+          y: (pressStartPos && pressStartPos.y) || 120,
+          anchorElement: resolveSettingsAnchor(host)
         });
       }, 500);
     }
@@ -5916,6 +6097,15 @@
       clearLongPress();
     }
 
+    var guardEvents = ["pointerdown", "mousedown"];
+    for (var geIdx = 0; geIdx < guardEvents.length; geIdx += 1) {
+      if (win && typeof win.addEventListener === "function") {
+        try {
+          win.addEventListener(guardEvents[geIdx], onDocSettingsCaptureGuard, true);
+        } catch (err) {}
+      }
+      doc.addEventListener(guardEvents[geIdx], onDocSettingsCaptureGuard, true);
+    }
     doc.addEventListener("contextmenu", onContextMenu, true);
     doc.addEventListener("keydown", onKeyDown, true);
     doc.addEventListener("pointerdown", onPointerDown, true);
@@ -5929,6 +6119,14 @@
         if (activeClose) {
           activeClose();
           activeClose = null;
+        }
+        for (var rIdx = 0; rIdx < guardEvents.length; rIdx += 1) {
+          if (win && typeof win.removeEventListener === "function") {
+            try {
+              win.removeEventListener(guardEvents[rIdx], onDocSettingsCaptureGuard, true);
+            } catch (err) {}
+          }
+          doc.removeEventListener(guardEvents[rIdx], onDocSettingsCaptureGuard, true);
         }
         doc.removeEventListener("contextmenu", onContextMenu, true);
         doc.removeEventListener("keydown", onKeyDown, true);
@@ -6216,31 +6414,110 @@
     return null;
   }
 
+  var HOST_THEME_ATTR_FILTER = [
+    "class",
+    "style",
+    "data-theme",
+    "data-palette",
+    "data-color-scheme",
+    "data-mode",
+    "data-vscode-theme-kind"
+  ];
+
+  function inspectThemeTokenOnNode(node) {
+    if (!node) return null;
+    if (node.classList) {
+      if (
+        node.classList.contains("dark") ||
+        node.classList.contains("vscode-dark") ||
+        node.classList.contains("vscode-high-contrast")
+      ) {
+        return true;
+      }
+      if (
+        node.classList.contains("light") ||
+        node.classList.contains("vscode-light") ||
+        node.classList.contains("vscode-high-contrast-light")
+      ) {
+        return false;
+      }
+    }
+    if (typeof node.getAttribute === "function") {
+      var pal = node.getAttribute("data-palette");
+      if (pal === "velvet") return true;
+      if (pal === "moonmist") return false;
+      var attrs = ["data-theme", "data-color-scheme", "data-mode", "data-vscode-theme-kind"];
+      for (var i = 0; i < attrs.length; i += 1) {
+        var val = node.getAttribute(attrs[i]);
+        if (!val) continue;
+        var low = String(val).toLowerCase();
+        if (low.indexOf("light") >= 0) return false;
+        if (low.indexOf("dark") >= 0) return true;
+      }
+    }
+    if (node.style && typeof node.style.colorScheme === "string" && node.style.colorScheme) {
+      var cs = node.style.colorScheme.toLowerCase();
+      if (cs.indexOf("light") >= 0 && cs.indexOf("dark") < 0) return false;
+      if (cs.indexOf("dark") >= 0 && cs.indexOf("light") < 0) return true;
+    }
+    return null;
+  }
+
   function fastThemeAttrIsDark(doc) {
     if (!doc) return null;
     try {
-      var root = doc.documentElement;
-      if (root) {
-        if (root.classList) {
-          if (root.classList.contains("dark")) return true;
-          if (root.classList.contains("light")) return false;
-        }
-        if (typeof root.getAttribute === "function") {
-          var pal = root.getAttribute("data-palette");
-          if (pal === "velvet") return true;
-          if (pal === "moonmist") return false;
-          var dt = root.getAttribute("data-theme");
-          if (dt === "dark") return true;
-          if (dt === "light") return false;
-        }
-      }
-      var body = doc.body;
-      if (body && body.classList) {
-        if (body.classList.contains("dark")) return true;
-        if (body.classList.contains("light")) return false;
-      }
+      var rootRes = inspectThemeTokenOnNode(doc.documentElement);
+      if (rootRes !== null) return rootRes;
+      var bodyRes = inspectThemeTokenOnNode(doc.body);
+      if (bodyRes !== null) return bodyRes;
     } catch (err) {}
     return null;
+  }
+
+  function observeHostThemeChanges(doc, win, onThemeChange) {
+    var cleanups = [];
+    if (typeof onThemeChange !== "function") return function () {};
+    var MO = (win && win.MutationObserver) || (typeof MutationObserver === "function" ? MutationObserver : null);
+    if (typeof MO === "function" && doc && (doc.documentElement || doc.body)) {
+      try {
+        var themeMo = new MO(function () {
+          onThemeChange();
+        });
+        var attrOpts = {
+          attributes: true,
+          attributeFilter: HOST_THEME_ATTR_FILTER
+        };
+        if (doc.body) {
+          themeMo.observe(doc.body, attrOpts);
+        }
+        if (doc.documentElement) {
+          themeMo.observe(doc.documentElement, attrOpts);
+        }
+        cleanups.push(function () {
+          try { themeMo.disconnect(); } catch (err) {}
+        });
+      } catch (err) {}
+    }
+    if (win && typeof win.matchMedia === "function") {
+      try {
+        var darkMql = win.matchMedia("(prefers-color-scheme: dark)");
+        if (darkMql && typeof darkMql.addEventListener === "function") {
+          var onMqlChange = function () {
+            onThemeChange();
+          };
+          darkMql.addEventListener("change", onMqlChange);
+          cleanups.push(function () {
+            try { darkMql.removeEventListener("change", onMqlChange); } catch (err) {}
+          });
+        }
+      } catch (err) {}
+    }
+    return function () {
+      for (var k = 0; k < cleanups.length; k += 1) {
+        cleanups[k]();
+      }
+      cleanups.length = 0;
+    };
   }
 
   function syncTriggerColor(doc, label, index, count, isMax, hasOffFirst, isClaude, triggerOverride, themeOverride, isDarkOverride) {
@@ -8884,27 +9161,15 @@
       }
     }
 
-    var rootThemeObserver = null;
-    var RootMO = (win && win.MutationObserver) || (typeof MutationObserver === "function" ? MutationObserver : null);
-    if (typeof RootMO === "function" && doc.documentElement) {
-      try {
-        rootThemeObserver = new RootMO(function () {
-          if (destroyed) return;
-          invalidateDarkCache();
-          if (geminiActiveTheme === "gemini") {
-            var tSnap = readSeatSnapshot();
-            var tMotion = ensureMotion(tSnap);
-            applyVisualPct(tSnap, tMotion.x, currentShownIndex(tSnap), { skipExternalVisualCallback: true });
-          }
-        });
-        rootThemeObserver.observe(doc.documentElement, {
-          attributes: true,
-          attributeFilter: ["class", "data-theme", "data-palette"]
-        });
-      } catch (err) {
-        rootThemeObserver = null;
+    var offSliderThemeObserver = observeHostThemeChanges(doc, win, function () {
+      if (destroyed) return;
+      invalidateDarkCache();
+      if (geminiActiveTheme === "gemini") {
+        var tSnap = readSeatSnapshot();
+        var tMotion = ensureMotion(tSnap);
+        applyVisualPct(tSnap, tMotion.x, currentShownIndex(tSnap), { skipExternalVisualCallback: true });
       }
-    }
+    });
 
     if (doc && typeof doc.addEventListener === "function") {
       try {
@@ -8948,11 +9213,11 @@
         cancelStarSync();
         clearMaxEffects();
         cachedTrackRect = null;
-        if (rootThemeObserver) {
+        if (typeof offSliderThemeObserver === "function") {
           try {
-            rootThemeObserver.disconnect();
+            offSliderThemeObserver();
           } catch (err) {}
-          rootThemeObserver = null;
+          offSliderThemeObserver = null;
         }
         if (trackResizeObserver) {
           try {
@@ -9251,13 +9516,31 @@
     var mayHaveOrchSubmenu = false;
     var obsSettings = readSettings(win);
     var obsCachedDark = null;
-    var obsRootThemeObserver = null;
+    var obsCachedDarkTime = 0;
+    var lastSyncedThemeDark = null;
+    var offObsThemeObserver = null;
+    var themeRecheckTimer = null;
 
-    function resolveObserverIsDark() {
+    function obsNowMs() {
+      if (win && win.performance && typeof win.performance.now === "function") {
+        return win.performance.now();
+      }
+      return Date.now();
+    }
+
+    function resolveObserverIsDark(forceFresh) {
       var fastDark = fastThemeAttrIsDark(doc);
-      if (fastDark !== null) return fastDark;
-      if (obsCachedDark !== null) return obsCachedDark;
+      if (fastDark !== null) {
+        obsCachedDark = fastDark;
+        obsCachedDarkTime = obsNowMs();
+        return fastDark;
+      }
+      var now = obsNowMs();
+      if (!forceFresh && obsCachedDark !== null && now - obsCachedDarkTime < 500) {
+        return obsCachedDark;
+      }
       obsCachedDark = surfaceIsDark(win, doc);
+      obsCachedDarkTime = now;
       return obsCachedDark;
     }
 
@@ -11096,38 +11379,94 @@
       }
     }, win);
 
-    if (typeof MO === "function" && doc.documentElement) {
-      try {
-        obsRootThemeObserver = new MO(function () {
-          if (isStopped || isInternalMutating) return;
-          obsCachedDark = null;
-          if (obsSettings && obsSettings.geminiStyle === "gemini") {
-            triggerDomDirty = true;
-            panelDecorDirty = true;
-            orchSubmenuDirty = true;
-            requestForeignScan(false);
-          }
-        });
-        obsRootThemeObserver.observe(doc.documentElement, {
-          attributes: true,
-          attributeFilter: ["class", "data-theme", "data-palette"]
-        });
-      } catch (err) {
-        obsRootThemeObserver = null;
+    function triggerThemeRefresh(withDelayedRecheck) {
+      if (isStopped) return;
+      obsCachedDark = null;
+      obsCachedDarkTime = 0;
+      var isNowDark = resolveObserverIsDark(true);
+      var darkChanged = lastSyncedThemeDark !== null && isNowDark !== lastSyncedThemeDark;
+      lastSyncedThemeDark = isNowDark;
+      if (obsSettings && obsSettings.geminiStyle === "gemini") {
+        triggerDomDirty = true;
+        panelDecorDirty = true;
+        orchSubmenuDirty = true;
+        requestForeignScan(false);
+        if (withDelayedRecheck && typeof setTimeout === "function") {
+          if (themeRecheckTimer) clearTimeout(themeRecheckTimer);
+
+          themeRecheckTimer = setTimeout(function () {
+            themeRecheckTimer = null;
+            if (isStopped) return;
+            obsCachedDark = null;
+            obsCachedDarkTime = 0;
+            var settledDark = resolveObserverIsDark(true);
+            if (settledDark !== lastSyncedThemeDark) {
+              lastSyncedThemeDark = settledDark;
+              triggerDomDirty = true;
+              panelDecorDirty = true;
+              orchSubmenuDirty = true;
+              requestForeignScan(false);
+            }
+          }, 180);
+        }
+      } else if (darkChanged) {
+        triggerDomDirty = true;
+        panelDecorDirty = true;
       }
+    }
+
+    lastSyncedThemeDark = resolveObserverIsDark(true);
+    offObsThemeObserver = observeHostThemeChanges(doc, win, function () {
+      if (isStopped || isInternalMutating) return;
+      triggerThemeRefresh(true);
+    });
+
+    function onWindowThemeRecheck() {
+      if (isStopped || (doc && (doc.hidden === true || doc.visibilityState === "hidden"))) return;
+      obsCachedDark = null;
+      obsCachedDarkTime = 0;
+      var currentDark = resolveObserverIsDark(true);
+      if (currentDark !== lastSyncedThemeDark) {
+        triggerThemeRefresh(false);
+      }
+    }
+
+    if (win && typeof win.addEventListener === "function") {
+      try {
+        win.addEventListener("focus", onWindowThemeRecheck);
+      } catch (err) {}
+    }
+    if (doc && typeof doc.addEventListener === "function") {
+      try {
+        doc.addEventListener("visibilitychange", onWindowThemeRecheck);
+      } catch (err) {}
     }
 
     return {
       stop: function () {
         isStopped = true;
         cancelScheduledScan();
+        if (themeRecheckTimer) {
+          clearTimeout(themeRecheckTimer);
+          themeRecheckTimer = null;
+        }
         if (typeof offObsSettings === "function") {
           offObsSettings();
           offObsSettings = null;
         }
-        if (obsRootThemeObserver) {
-          obsRootThemeObserver.disconnect();
-          obsRootThemeObserver = null;
+        if (typeof offObsThemeObserver === "function") {
+          offObsThemeObserver();
+          offObsThemeObserver = null;
+        }
+        if (win && typeof win.removeEventListener === "function") {
+          try {
+            win.removeEventListener("focus", onWindowThemeRecheck);
+          } catch (err) {}
+        }
+        if (doc && typeof doc.removeEventListener === "function") {
+          try {
+            doc.removeEventListener("visibilitychange", onWindowThemeRecheck);
+          } catch (err) {}
         }
         if (typeof doc.removeEventListener === "function") {
           doc.removeEventListener("pointerdown", onDocPointerOrClickCapture, true);

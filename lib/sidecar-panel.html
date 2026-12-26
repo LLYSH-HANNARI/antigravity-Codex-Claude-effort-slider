@@ -194,6 +194,10 @@
       gap: 7px;
     }
 
+    .row[hidden] {
+      display: none !important;
+    }
+
     .row-info {
       display: flex;
       flex-direction: column;
@@ -498,7 +502,7 @@
           </div>
         </div>
 
-        <div class="row col">
+        <div class="row col" id="geminiThumbRow" hidden>
           <div class="row-info">
             <div class="row-title" data-i18n="geminiThumbLabel">星穹按钮样式</div>
           </div>
@@ -1328,6 +1332,11 @@
           const v = btn.getAttribute("data-val");
           btn.classList.toggle("is-on", state[k] === v);
         });
+
+        const geminiThumbRow = $("geminiThumbRow");
+        if (geminiThumbRow) {
+          geminiThumbRow.hidden = state.geminiStyle !== "gemini";
+        }
 
         const banner = $("updatePendingBanner");
         const pendingVer = state.pendingUpdateVersion;
