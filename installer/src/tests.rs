@@ -805,7 +805,7 @@ fn test_legacy_state_compat_and_gemini_loader_whitelist() {
     assert_eq!(state::normalize_gemini_thumb("astrolabe-evo"), "astrolabe-evo");
     assert_eq!(state::normalize_gemini_thumb("invalid"), "bridge-evo");
 
-    // 3. Desktop 与 IDE 两个 Loader 补丁均应包含 geminiStyle / geminiThumb 白名单与指纹广播键
+    // 3. Desktop 与 IDE 两个 Loader 补丁均应包含 geminiStyle / geminiThumb 白名单、指纹广播键及低频兜底/安全清理逻辑
     let desktop_main = loader::build_desktop_main_patch(Path::new("C:/tmp/plugin"), "console.log(1);");
     let ide_ext = loader::build_ide_extension_patch(Path::new("C:/tmp/plugin"), "console.log(1);", "Jx");
     for patch in [&desktop_main, &ide_ext] {
@@ -814,5 +814,103 @@ fn test_legacy_state_compat_and_gemini_loader_whitelist() {
         assert!(patch.contains("gs: s.geminiStyle, gt: s.geminiThumb"));
         assert!(patch.contains("rawObj.geminiStyle = 'codex';"));
         assert!(patch.contains("rawObj.geminiThumb = 'bridge-evo';"));
+        assert!(patch.contains("fs.statSync("));
     }
+    assert!(desktop_main.contains("scheduleDesktopFallback"));
+    assert!(ide_ext.contains("ensureIdeSyncLoops"));
+    assert!(ide_ext.contains("dropSseClient"));
+}
+
+#[test]
+fn test_sidecar_lite_state_batch_asar_and_concurrent_atomic_state_updates() {
+    use std::io::{Read, Write};
+    use std::net::{TcpListener, TcpStream};
+    use std::sync::Arc;
+    use std::thread;
+
+    let _guard = ENV_LOCK.lock().unwrap_or_else(|e| e.into_inner());
+    let tmp = make_temp_dir("opt-verify");
+    let plugin_dir = tmp.join("plugin-root");
+    let state_path = plugin_dir.join("state.json");
+    env::set_var("AG_SLIDER_PLUGIN_ROOT", &plugin_dir);
+
+    // 1. 验证 R8：8 线程高并发原子读改写 state.json，零失败、零字段丢失、零残留临时文件
+    let mut base = state::PluginState::default();
+    base.mirror_prefix = "https://mirror.example/".to_string();
+    state::save_state_to(&state_path, &base).unwrap();
+
+    let mut handles = Vec::new();
+    for i in 0..8usize {
+        let p = state_path.clone();
+        handles.push(thread::spawn(move || {
+            for round in 0..10usize {
+                let res = state::update_state_at(&p, |st| {
+                    if i % 2 == 0 {
+                        st.gemini_style = "gemini".to_string();
+                    } else {
+                        st.gemini_thumb = "astrolabe-evo".to_string();
+                    }
+                    st.last_check_at = ((i * 100 + round) as u64).max(st.last_check_at);
+                });
+                assert!(res.is_ok(), "并发原子更新 state.json 不应失败: {:?}", res.err());
+            }
+        }));
+    }
+    for h in handles {
+        h.join().unwrap();
+    }
+    let final_st = state::load_state_from(&state_path);
+    assert_eq!(final_st.gemini_style, "gemini");
+    assert_eq!(final_st.gemini_thumb, "astrolabe-evo");
+    assert_eq!(final_st.mirror_prefix, "https://mirror.example/", "并发更新不得丢失已有配置字段");
+    let leftovers: Vec<_> = fs::read_dir(&plugin_dir)
+        .unwrap()
+        .filter_map(|e| e.ok())
+        .filter(|e| e.file_name().to_string_lossy().ends_with(".tmp"))
+        .collect();
+    assert!(leftovers.is_empty(), "原子替换后不得残留临时 .tmp 文件");
+
+    // 2. 验证 R1：批量单句柄 ASAR seek 读取等价于逐项读取
+    let asar_path = tmp.join("batch.asar");
+    let packed = build_mock_asar("main_content", "preload_content", false);
+    fs::write(&asar_path, &packed).unwrap();
+    let batch = asar::read_entries_text_by_seek(
+        &asar_path,
+        &["dist/main.js", "dist/preload.js", "dist/missing.js"],
+    )
+    .unwrap();
+    assert_eq!(batch.len(), 3);
+    assert_eq!(batch[0].as_deref(), Some("main_content"));
+    assert_eq!(batch[1].as_deref(), Some("preload_content"));
+    assert_eq!(batch[2], None);
+
+    // 3. 验证 R1：Sidecar GET /api/state?lite=1 返回 state + hostIsDark 且省略重型 status 探测
+    let listener = TcpListener::bind(("127.0.0.1", 0)).unwrap();
+    let port = listener.local_addr().unwrap().port();
+    let cfg = Arc::new(crate::sidecar::SidecarConfig {
+        token: Some("tok-lite".to_string()),
+    });
+    let server_thread = thread::spawn(move || {
+        if let Ok((stream, _)) = listener.accept() {
+            crate::sidecar::handle_client_stream(stream, cfg);
+        }
+    });
+    let mut s = TcpStream::connect(("127.0.0.1", port)).unwrap();
+    s.write_all(b"GET /api/state?lite=1 HTTP/1.1\r\nHost: localhost\r\nX-Sidecar-Token: tok-lite\r\n\r\n")
+        .unwrap();
+    s.flush().unwrap();
+    let mut resp = String::new();
+    let _ = s.read_to_string(&mut resp);
+    let _ = server_thread.join();
+
+    assert!(resp.starts_with("HTTP/1.1 200"));
+    let body = resp.split("\r\n\r\n").nth(1).unwrap_or("");
+    let val: serde_json::Value = serde_json::from_str(body).unwrap();
+    assert_eq!(val["ok"], serde_json::json!(true));
+    assert_eq!(val["state"]["geminiStyle"], serde_json::json!("gemini"));
+    assert!(val.get("hostIsDark").is_some());
+    assert!(val.get("status").is_none(), "lite=1 响应不得附带重型 inspect_status");
+
+    env::remove_var("AG_SLIDER_PLUGIN_ROOT");
+    let _ = fs::remove_dir_all(&tmp);
 }

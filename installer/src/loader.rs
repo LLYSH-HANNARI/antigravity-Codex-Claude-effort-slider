@@ -519,7 +519,10 @@ pub fn build_desktop_main_patch(plugin_root: &Path, fallback_client_js: &str) ->
           }}
         }} catch {{}}
         let watchDebounce = null;
-        const checkSignalsAndState = () => {{
+        let lastStateStatSig = '';
+        let desktopWatcher = null;
+        let desktopFallbackTimer = null;
+        const checkSignalsAndState = (forceRead) => {{
           try {{
             const relaunchFile = path.join(rootDir, '.relaunch-request');
             if (fs.existsSync(relaunchFile)) {{
@@ -533,19 +536,50 @@ pub fn build_desktop_main_patch(plugin_root: &Path, fallback_client_js: &str) ->
               broadcastToAllWindows('codex-slider:uninstalled', {{ ok: true, fromSidecar: true }});
               return;
             }}
+            const statePath = getStatePath();
+            if (!forceRead) {{
+              try {{
+                const stStat = fs.statSync(statePath);
+                const sig = String(stStat.mtimeMs) + ':' + String(stStat.size);
+                if (sig === lastStateStatSig) return;
+                lastStateStatSig = sig;
+              }} catch {{}}
+            }} else {{
+              try {{
+                const stStat = fs.statSync(statePath);
+                lastStateStatSig = String(stStat.mtimeMs) + ':' + String(stStat.size);
+              }} catch {{}}
+            }}
             broadcastStateChanged(readStateSafe());
           }} catch {{}}
         }};
 
+        const scheduleDesktopFallback = (ms) => {{
+          if (desktopFallbackTimer) clearInterval(desktopFallbackTimer);
+          desktopFallbackTimer = setInterval(() => checkSignalsAndState(false), ms);
+        }};
+
+        let watcherOk = false;
         try {{
           if (fs.existsSync(rootDir)) {{
-            fs.watch(rootDir, {{ persistent: false }}, () => {{
+            desktopWatcher = fs.watch(rootDir, {{ persistent: false }}, () => {{
               if (watchDebounce) clearTimeout(watchDebounce);
-              watchDebounce = setTimeout(checkSignalsAndState, 60);
+              watchDebounce = setTimeout(() => checkSignalsAndState(true), 60);
             }});
+            if (desktopWatcher && typeof desktopWatcher.on === 'function') {{
+              desktopWatcher.on('error', () => {{
+                try {{ desktopWatcher.close(); }} catch {{}}
+                desktopWatcher = null;
+                scheduleDesktopFallback(2000);
+              }});
+            }}
+            watcherOk = true;
           }}
-        }} catch {{}}
-        setInterval(checkSignalsAndState, 1500);
+        }} catch {{
+          watcherOk = false;
+        }}
+        // fs.watch 正常时保持 6s 低频 statSync 兜底防 Windows 原子替换漏报；异常时降级至 2s
+        scheduleDesktopFallback(watcherOk ? 6000 : 2000);
 
         setTimeout(async () => {{
           const st = readStateSafe();
@@ -952,9 +986,114 @@ pub fn build_ide_extension_patch(
           }}
 
           if (activeProxy) {{
+            try {{ if (typeof activeProxy.cleanup === 'function') activeProxy.cleanup(); }} catch (e) {{}}
             try {{ activeProxy.server.close(); }} catch (e) {{}}
             activeProxy = null;
           }}
+
+          let ideStateWatcher = null;
+          let ideWatchDebounce = null;
+          let ideFallbackTimer = null;
+          let ideLastStatSig = '';
+
+          const dropSseClient = (clientRes) => {{
+            sseClients.delete(clientRes);
+            try {{ if (!clientRes.writableEnded) clientRes.end(); }} catch {{}}
+            if (sseClients.size === 0) {{
+              stopIdeSyncLoops();
+            }}
+          }};
+
+          const pollIdeState = (forceRead, sendPing) => {{
+            if (sseClients.size === 0) {{
+              stopIdeSyncLoops();
+              return;
+            }}
+            let shouldRead = Boolean(forceRead);
+            if (!shouldRead) {{
+              try {{
+                const stStat = fs.statSync(path.join(getPluginRoot(), 'state.json'));
+                const sig = String(stStat.mtimeMs) + ':' + String(stStat.size);
+                if (sig !== ideLastStatSig) {{
+                  ideLastStatSig = sig;
+                  shouldRead = true;
+                }}
+              }} catch {{
+                shouldRead = true;
+              }}
+            }} else {{
+              try {{
+                const stStat = fs.statSync(path.join(getPluginRoot(), 'state.json'));
+                ideLastStatSig = String(stStat.mtimeMs) + ':' + String(stStat.size);
+              }} catch {{}}
+            }}
+            if (shouldRead) {{
+              pushIdeStateChanged(readStateSafe());
+            }}
+            if (sendPing) {{
+              for (const clientRes of Array.from(sseClients)) {{
+                if (clientRes.writableEnded || clientRes.destroyed) {{
+                  dropSseClient(clientRes);
+                  continue;
+                }}
+                try {{
+                  clientRes.write(': ping\n\n');
+                }} catch {{
+                  dropSseClient(clientRes);
+                }}
+              }}
+            }}
+          }};
+
+          const stopIdeSyncLoops = () => {{
+            if (ideWatchDebounce) {{ clearTimeout(ideWatchDebounce); ideWatchDebounce = null; }}
+            if (ideFallbackTimer) {{ clearInterval(ideFallbackTimer); ideFallbackTimer = null; }}
+            if (ideStateWatcher) {{
+              try {{ ideStateWatcher.close(); }} catch {{}}
+              ideStateWatcher = null;
+            }}
+          }};
+
+          const ensureIdeSyncLoops = () => {{
+            if (sseClients.size === 0) return;
+            let watcherHealthy = Boolean(ideStateWatcher);
+            if (!ideStateWatcher) {{
+              try {{
+                const rootDir = getPluginRoot();
+                if (fs.existsSync(rootDir)) {{
+                  ideStateWatcher = fs.watch(rootDir, {{ persistent: false }}, () => {{
+                    if (ideWatchDebounce) clearTimeout(ideWatchDebounce);
+                    ideWatchDebounce = setTimeout(() => pollIdeState(true, false), 60);
+                  }});
+                  if (ideStateWatcher && typeof ideStateWatcher.on === 'function') {{
+                    ideStateWatcher.on('error', () => {{
+                      try {{ ideStateWatcher.close(); }} catch {{}}
+                      ideStateWatcher = null;
+                      if (sseClients.size > 0) {{
+                        if (ideFallbackTimer) clearInterval(ideFallbackTimer);
+                        ideFallbackTimer = setInterval(() => pollIdeState(false, true), 2000);
+                      }}
+                    }});
+                  }}
+                  watcherHealthy = true;
+                }}
+              }} catch {{
+                ideStateWatcher = null;
+                watcherHealthy = false;
+              }}
+            }}
+            if (!ideFallbackTimer) {{
+              ideFallbackTimer = setInterval(() => pollIdeState(false, true), watcherHealthy ? 6000 : 2000);
+            }}
+          }};
+
+          const cleanupProxy = () => {{
+            stopIdeSyncLoops();
+            for (const clientRes of Array.from(sseClients)) {{
+              sseClients.delete(clientRes);
+              try {{ if (!clientRes.writableEnded) clientRes.end(); }} catch {{}}
+            }}
+          }};
 
           const server = http.createServer(async (req, res) => {{
             const reqUrl = (req.url || '').split('?')[0];
@@ -979,15 +1118,16 @@ pub fn build_ide_extension_patch(
                 'Cache-Control': 'no-cache, no-transform',
                 'Connection': 'keep-alive'
               }});
-              res.write('event: state-changed\ndata: ' + JSON.stringify(readStateSafe()) + '\n\n');
+              try {{
+                res.write('event: state-changed\ndata: ' + JSON.stringify(readStateSafe()) + '\n\n');
+              }} catch {{
+                try {{ res.end(); }} catch {{}}
+                return;
+              }}
               sseClients.add(res);
-              const timer = setInterval(() => {{
-                pushIdeStateChanged(readStateSafe());
-                try {{ res.write(': ping\n\n'); }} catch {{}}
-              }}, 1500);
+              ensureIdeSyncLoops();
               req.on('close', () => {{
-                clearInterval(timer);
-                sseClients.delete(res);
+                dropSseClient(res);
               }});
               return;
             }}
@@ -1128,7 +1268,8 @@ pub fn build_ide_extension_patch(
               server,
               proxyUrl,
               targetPort,
-              targetHost
+              targetHost,
+              cleanup: cleanupProxy
             }};
             console.log('[CodexSlider] Reverse proxy listening on port', proxyPort, '->', targetHost + ':' + targetPort);
             resolve(proxyUrl);

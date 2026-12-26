@@ -1391,17 +1391,47 @@
         }
       }
 
-      async function pullState() {
+      let pullInFlight = false;
+      let pendingFullPull = false;
+      let lastPulledSig = "";
+
+      async function pullState(options) {
         if (isUninstalled) return;
+        const opts = options || {};
+        const isLite = Boolean(opts.lite);
+        const force = Boolean(opts.force);
+        if (pullInFlight) {
+          if (!isLite || force) pendingFullPull = true;
+          return;
+        }
+        pullInFlight = true;
         try {
-          const res = await apiFetch("/api/state", { method: "GET" });
+          const url = isLite ? "/api/state?lite=1" : "/api/state";
+          const res = await apiFetch(url, { method: "GET" });
           if (!res.ok) return;
           const data = await res.json();
           if (data && data.state) state = Object.assign({}, state, data.state);
           if (data && data.status) envStatus = data.status;
           if (typeof data.hostIsDark === "boolean") hostIsDark = data.hostIsDark;
-          renderAll();
-        } catch (_) {}
+          const nextSig = JSON.stringify({
+            s: state,
+            e: envStatus,
+            d: hostIsDark,
+            h: updateStatusHint,
+            c: isCheckingUpdate
+          });
+          if (force || nextSig !== lastPulledSig) {
+            lastPulledSig = nextSig;
+            renderAll();
+          }
+        } catch (_) {
+        } finally {
+          pullInFlight = false;
+          if (pendingFullPull && !isUninstalled) {
+            pendingFullPull = false;
+            void pullState({ lite: false, force: true });
+          }
+        }
       }
 
       async function pushSettings(payload) {
@@ -1605,16 +1635,16 @@
         }
       });
 
-      window.addEventListener("focus", () => { void pullState(); });
+      window.addEventListener("focus", () => { void pullState({ lite: false, force: true }); });
       document.addEventListener("visibilitychange", () => {
-        if (document.visibilityState === "visible") void pullState();
+        if (document.visibilityState === "visible") void pullState({ lite: false, force: true });
       });
       setInterval(() => {
-        if (document.visibilityState === "visible") void pullState();
+        if (document.visibilityState === "visible") void pullState({ lite: true });
       }, 1200);
 
       renderAll();
-      void pullState();
+      void pullState({ lite: false, force: true });
     })();
   </script>
 </body>

@@ -996,26 +996,29 @@ fn has_third_party_asar_marker(source: &str, self_start: &str, self_end: &str) -
     stripped.contains("/* __AG_") && stripped.contains("_START__ */")
 }
 
-/// 快速探测共存的其他插件：动态读取同级插件清单 + seek 探测 app.asar 中的第三方补丁标记
-pub fn detect_coexisting_plugins(asar_path: &Path) -> Vec<String> {
+fn detect_coexisting_plugins_from_sources(
+    main_src: Option<&str>,
+    preload_src: Option<&str>,
+    overlay_src: Option<&str>,
+) -> Vec<String> {
     let mut found = detect_sibling_installed_plugins();
 
     let mut has_other_marker = false;
-    if let Ok(main_src) = asar::read_entry_text_by_seek(asar_path, "dist/main.js") {
-        if has_third_party_asar_marker(&main_src, loader::MAIN_PATCH_START, loader::MAIN_PATCH_END) {
+    if let Some(src) = main_src {
+        if has_third_party_asar_marker(src, loader::MAIN_PATCH_START, loader::MAIN_PATCH_END) {
             has_other_marker = true;
         }
     }
     if !has_other_marker {
-        if let Ok(preload_src) = asar::read_entry_text_by_seek(asar_path, "dist/preload.js") {
-            if has_third_party_asar_marker(&preload_src, loader::PRELOAD_PATCH_START, loader::PRELOAD_PATCH_END) {
+        if let Some(src) = preload_src {
+            if has_third_party_asar_marker(src, loader::PRELOAD_PATCH_START, loader::PRELOAD_PATCH_END) {
                 has_other_marker = true;
             }
         }
     }
     if !has_other_marker {
-        if let Ok(overlay_src) = asar::read_entry_text_by_seek(asar_path, "dist/loadingOverlay.js") {
-            if has_third_party_asar_marker(&overlay_src, "", "") {
+        if let Some(src) = overlay_src {
+            if has_third_party_asar_marker(src, "", "") {
                 has_other_marker = true;
             }
         }
@@ -1026,7 +1029,39 @@ pub fn detect_coexisting_plugins(asar_path: &Path) -> Vec<String> {
     found
 }
 
-/// 只读探测当前系统上的插件、Desktop 与 IDE 安装状态
+/// 快速探测共存的其他插件：单次 ASAR Header 解析 + 复用单句柄读取多个条目
+#[allow(dead_code)]
+pub fn detect_coexisting_plugins(asar_path: &Path) -> Vec<String> {
+    let Ok(entries) = asar::read_entries_text_by_seek(
+        asar_path,
+        &["dist/main.js", "dist/preload.js", "dist/loadingOverlay.js"],
+    ) else {
+        return detect_sibling_installed_plugins();
+    };
+    detect_coexisting_plugins_from_sources(
+        entries.first().and_then(|o| o.as_deref()),
+        entries.get(1).and_then(|o| o.as_deref()),
+        entries.get(2).and_then(|o| o.as_deref()),
+    )
+}
+
+fn inspect_desktop_asar_from_sources(main_src: Option<&str>, preload_src: Option<&str>) -> (bool, Option<u32>) {
+    let (Some(main_s), Some(preload_s)) = (main_src, preload_src) else {
+        return (false, None);
+    };
+    let has_main = loader::has_loader_marker(main_s, loader::MAIN_PATCH_START);
+    let has_preload = loader::has_loader_marker(preload_s, loader::PRELOAD_PATCH_START);
+    let ver = loader::parse_loader_version(main_s);
+    (has_main && has_preload, ver)
+}
+
+fn inspect_ide_extension_loader_from_source(src: &str) -> (bool, Option<u32>) {
+    let has = loader::has_loader_marker(src, loader::IDE_PATCH_START);
+    let ver = loader::parse_loader_version(src);
+    (has, ver)
+}
+
+/// 只读探测当前系统上的插件、Desktop 与 IDE 安装状态（单次 ASAR Header 与 IDE 正文复用）
 pub fn inspect_status(custom_asar: Option<&Path>) -> StatusReport {
     let plugin_root = paths::plugin_root();
     let plugin_installed = paths::client_js_path().exists() && paths::hooks_json_path().exists();
@@ -1039,9 +1074,17 @@ pub fn inspect_status(custom_asar: Option<&Path>) -> StatusReport {
     let desktop_targets = paths::find_desktop_asar_paths(custom_asar)
         .into_iter()
         .map(|p| {
-            let (patched, loader_ver) = inspect_desktop_asar_loader(&p);
+            let entries = asar::read_entries_text_by_seek(
+                &p,
+                &["dist/main.js", "dist/preload.js", "dist/loadingOverlay.js"],
+            )
+            .ok();
+            let main_src = entries.as_ref().and_then(|v| v.first()).and_then(|o| o.as_deref());
+            let preload_src = entries.as_ref().and_then(|v| v.get(1)).and_then(|o| o.as_deref());
+            let overlay_src = entries.as_ref().and_then(|v| v.get(2)).and_then(|o| o.as_deref());
+            let (patched, loader_ver) = inspect_desktop_asar_from_sources(main_src, preload_src);
             let has_staged = bak_path(&p, ".codex-staged").exists();
-            let coexisting_plugins = detect_coexisting_plugins(&p);
+            let coexisting_plugins = detect_coexisting_plugins_from_sources(main_src, preload_src, overlay_src);
             DesktopStatus {
                 path: p.to_string_lossy().to_string(),
                 patched,
@@ -1052,10 +1095,13 @@ pub fn inspect_status(custom_asar: Option<&Path>) -> StatusReport {
         })
         .collect();
 
-    let ide_targets = paths::find_ide_extension_files()
+    let ide_targets = paths::find_ide_extension_files_with_text()
         .into_iter()
-        .map(|p| {
-            let (patched, loader_ver) = inspect_ide_extension_loader(&p);
+        .map(|(p, cached_src)| {
+            let (patched, loader_ver) = match cached_src {
+                Some(ref src) => inspect_ide_extension_loader_from_source(src),
+                None => inspect_ide_extension_loader(&p),
+            };
             IdeStatus {
                 path: p.to_string_lossy().to_string(),
                 patched,
@@ -1076,18 +1122,15 @@ pub fn inspect_status(custom_asar: Option<&Path>) -> StatusReport {
     }
 }
 
-/// 毫秒级检查 Desktop app.asar 是否仍保有最新引导器（仅 seek 读取目标入口切片，不读取整个 ASAR）
+/// 毫秒级检查 Desktop app.asar 是否仍保有最新引导器（单句柄 + 单次 Header 解析）
 pub fn inspect_desktop_asar_loader(asar_path: &Path) -> (bool, Option<u32>) {
-    let Ok(main_src) = asar::read_entry_text_by_seek(asar_path, "dist/main.js") else {
+    let Ok(entries) = asar::read_entries_text_by_seek(asar_path, &["dist/main.js", "dist/preload.js"]) else {
         return (false, None);
     };
-    let Ok(preload_src) = asar::read_entry_text_by_seek(asar_path, "dist/preload.js") else {
-        return (false, None);
-    };
-    let has_main = loader::has_loader_marker(&main_src, loader::MAIN_PATCH_START);
-    let has_preload = loader::has_loader_marker(&preload_src, loader::PRELOAD_PATCH_START);
-    let ver = loader::parse_loader_version(&main_src);
-    (has_main && has_preload, ver)
+    inspect_desktop_asar_from_sources(
+        entries.first().and_then(|o| o.as_deref()),
+        entries.get(1).and_then(|o| o.as_deref()),
+    )
 }
 
 /// 检查 IDE extension.js 是否仍保有引导器
@@ -1095,9 +1138,7 @@ pub fn inspect_ide_extension_loader(ext_path: &Path) -> (bool, Option<u32>) {
     let Ok(src) = fs::read_to_string(ext_path) else {
         return (false, None);
     };
-    let has = loader::has_loader_marker(&src, loader::IDE_PATCH_START);
-    let ver = loader::parse_loader_version(&src);
-    (has, ver)
+    inspect_ide_extension_loader_from_source(&src)
 }
 
 /// 快速检测是否存在被官方更新冲掉（丢失引导器）的目标，并返回其指纹（用于 SessionStart 去重）

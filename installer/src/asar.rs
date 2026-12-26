@@ -41,23 +41,10 @@ pub fn compute_integrity(data: &[u8], block_size: usize) -> Value {
 }
 
 /// 仅解析 ASAR 文件头部 JSON（不读取整个百兆 payload），供 SessionStart 钩子毫秒级探测使用
+#[allow(dead_code)]
 pub fn read_asar_header_only(asar_path: &Path) -> Result<AsarHeaderInfo, String> {
     let mut file = File::open(asar_path).map_err(|e| format!("打开 ASAR 失败: {e}"))?;
-    let mut prefix = [0u8; 16];
-    file.read_exact(&mut prefix)
-        .map_err(|e| format!("读取 ASAR Pickle 头失败: {e}"))?;
-
-    let header_size = u32::from_le_bytes(prefix[4..8].try_into().unwrap()) as u64;
-    let json_len = u32::from_le_bytes(prefix[12..16].try_into().unwrap()) as usize;
-    let data_start = 8 + header_size;
-
-    let mut json_buf = vec![0u8; json_len];
-    file.read_exact(&mut json_buf)
-        .map_err(|e| format!("读取 ASAR 头部 JSON 失败: {e}"))?;
-    let root: Value =
-        serde_json::from_slice(&json_buf).map_err(|e| format!("解析 ASAR 头部 JSON 失败: {e}"))?;
-
-    Ok(AsarHeaderInfo { root, data_start })
+    read_asar_header_from_file(&mut file)
 }
 
 /// 在 ASAR 头树中按相对路径查找条目（例如 "dist/preload.js"）
@@ -69,9 +56,35 @@ pub fn find_entry<'a>(root: &'a Value, rel_path: &str) -> Option<&'a Value> {
     Some(cur)
 }
 
-/// 从磁盘上的 ASAR 文件按偏移 seek 读取单个内嵌文件文本（避免读入整个 ASAR）
-pub fn read_entry_text_by_seek(asar_path: &Path, rel_path: &str) -> Result<String, String> {
-    let info = read_asar_header_only(asar_path)?;
+fn read_asar_header_from_file(file: &mut File) -> Result<AsarHeaderInfo, String> {
+    file.seek(SeekFrom::Start(0))
+        .map_err(|e| format!("定位 ASAR 文件头失败: {e}"))?;
+    let mut prefix = [0u8; 16];
+    file.read_exact(&mut prefix)
+        .map_err(|e| format!("读取 ASAR 文件头失败: {e}"))?;
+
+    let header_size = u32::from_le_bytes(prefix[4..8].try_into().unwrap()) as u64;
+    let json_len = u32::from_le_bytes(prefix[12..16].try_into().unwrap()) as usize;
+    let data_start = 8 + header_size;
+
+    if json_len == 0 || json_len > 64 * 1024 * 1024 {
+        return Err(format!("无效的 ASAR 头长度: {json_len}"));
+    }
+
+    let mut json_buf = vec![0u8; json_len];
+    file.read_exact(&mut json_buf)
+        .map_err(|e| format!("读取 ASAR 头部 JSON 失败: {e}"))?;
+    let root: Value =
+        serde_json::from_slice(&json_buf).map_err(|e| format!("解析 ASAR 头部 JSON 失败: {e}"))?;
+
+    Ok(AsarHeaderInfo { root, data_start })
+}
+
+fn read_entry_text_from_open_file(
+    file: &mut File,
+    info: &AsarHeaderInfo,
+    rel_path: &str,
+) -> Result<String, String> {
     let entry = find_entry(&info.root, rel_path)
         .ok_or_else(|| format!("ASAR 中未找到条目: {rel_path}"))?;
     let offset = entry
@@ -84,13 +97,33 @@ pub fn read_entry_text_by_seek(asar_path: &Path, rel_path: &str) -> Result<Strin
         .and_then(|v| v.as_u64())
         .ok_or_else(|| format!("条目 {rel_path} 缺少有效 size"))?;
 
-    let mut file = File::open(asar_path).map_err(|e| format!("打开 ASAR 失败: {e}"))?;
     file.seek(SeekFrom::Start(info.data_start + offset))
         .map_err(|e| format!("定位 ASAR 条目失败: {e}"))?;
     let mut buf = vec![0u8; size as usize];
     file.read_exact(&mut buf)
         .map_err(|e| format!("读取 ASAR 条目内容失败: {e}"))?;
     String::from_utf8(buf).map_err(|e| format!("ASAR 条目不是有效 UTF-8: {e}"))
+}
+
+/// 在单次 File::open + 单次 ASAR Header JSON 解析中按偏移批量 seek 读取多个内嵌文本条目
+pub fn read_entries_text_by_seek(
+    asar_path: &Path,
+    rel_paths: &[&str],
+) -> Result<Vec<Option<String>>, String> {
+    let mut file = File::open(asar_path).map_err(|e| format!("打开 ASAR 失败: {e}"))?;
+    let info = read_asar_header_from_file(&mut file)?;
+    let mut out = Vec::with_capacity(rel_paths.len());
+    for rel_path in rel_paths {
+        out.push(read_entry_text_from_open_file(&mut file, &info, rel_path).ok());
+    }
+    Ok(out)
+}
+
+/// 从磁盘上的 ASAR 文件按偏移 seek 读取单个内嵌文件文本（单句柄、避免重复打开与读入整包）
+pub fn read_entry_text_by_seek(asar_path: &Path, rel_path: &str) -> Result<String, String> {
+    let mut file = File::open(asar_path).map_err(|e| format!("打开 ASAR 失败: {e}"))?;
+    let info = read_asar_header_from_file(&mut file)?;
+    read_entry_text_from_open_file(&mut file, &info, rel_path)
 }
 
 /// 从内存字节解析 ASAR 头部和 payload 切片

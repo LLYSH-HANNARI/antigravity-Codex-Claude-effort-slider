@@ -255,56 +255,72 @@ pub fn handle_client_stream(mut stream: TcpStream, cfg: Arc<SidecarConfig>) {
         }
         ("GET", "/api/state") => {
             let st = state::load_state();
-            let status = patcher::inspect_status(None);
-            send_json(
-                &mut stream,
-                "200 OK",
-                &json!({
-                    "ok": true,
-                    "state": st,
-                    "status": status,
-                    "hostIsDark": detect_host_is_dark(),
-                }),
+            let lite = matches!(
+                query_params.get("lite").map(|s| s.as_str()),
+                Some("1") | Some("true")
             );
+            if lite {
+                send_json(
+                    &mut stream,
+                    "200 OK",
+                    &json!({
+                        "ok": true,
+                        "state": st,
+                        "hostIsDark": detect_host_is_dark(),
+                    }),
+                );
+            } else {
+                let status = patcher::inspect_status(None);
+                send_json(
+                    &mut stream,
+                    "200 OK",
+                    &json!({
+                        "ok": true,
+                        "state": st,
+                        "status": status,
+                        "hostIsDark": detect_host_is_dark(),
+                    }),
+                );
+            }
         }
         ("POST", "/api/settings") => {
             let parsed: Value = serde_json::from_slice(body_slice).unwrap_or_else(|_| json!({}));
-            let mut st = state::load_state();
-            if parsed.get("reset").and_then(|v| v.as_bool()) == Some(true) {
-                st.gemini_style = state::default_gemini_style();
-                st.gemini_thumb = state::default_gemini_thumb();
-                st.motion = state::default_motion();
-                st.ticks = state::default_ticks();
-            } else {
-                if let Some(gs) = parsed.get("geminiStyle").and_then(|v| v.as_str()) {
-                    st.gemini_style = state::normalize_gemini_style(gs).to_string();
+            match state::update_state(|st| {
+                if parsed.get("reset").and_then(|v| v.as_bool()) == Some(true) {
+                    st.gemini_style = state::default_gemini_style();
+                    st.gemini_thumb = state::default_gemini_thumb();
+                    st.motion = state::default_motion();
+                    st.ticks = state::default_ticks();
+                } else {
+                    if let Some(gs) = parsed.get("geminiStyle").and_then(|v| v.as_str()) {
+                        st.gemini_style = state::normalize_gemini_style(gs).to_string();
+                    }
+                    if let Some(gt) = parsed.get("geminiThumb").and_then(|v| v.as_str()) {
+                        st.gemini_thumb = state::normalize_gemini_thumb(gt).to_string();
+                    }
+                    if let Some(m) = parsed.get("motion").and_then(|v| v.as_str()) {
+                        st.motion = state::normalize_motion(m).to_string();
+                    }
+                    if let Some(t) = parsed.get("ticks").and_then(|v| v.as_str()) {
+                        st.ticks = state::normalize_ticks(t).to_string();
+                    }
                 }
-                if let Some(gt) = parsed.get("geminiThumb").and_then(|v| v.as_str()) {
-                    st.gemini_thumb = state::normalize_gemini_thumb(gt).to_string();
-                }
-                if let Some(m) = parsed.get("motion").and_then(|v| v.as_str()) {
-                    st.motion = state::normalize_motion(m).to_string();
-                }
-                if let Some(t) = parsed.get("ticks").and_then(|v| v.as_str()) {
-                    st.ticks = state::normalize_ticks(t).to_string();
-                }
-            }
-            match state::save_state(&st) {
-                Ok(()) => send_json(&mut stream, "200 OK", &json!({ "ok": true, "state": st })),
+            }) {
+                Ok(st) => send_json(&mut stream, "200 OK", &json!({ "ok": true, "state": st })),
                 Err(e) => send_json(&mut stream, "500 Internal Server Error", &json!({ "ok": false, "error": e })),
             }
         }
         ("POST", "/api/update/config") => {
             let parsed: Value = serde_json::from_slice(body_slice).unwrap_or_else(|_| json!({}));
-            let mut st = state::load_state();
-            if let Some(v) = parsed.get("autoUpdate").and_then(|b| b.as_bool()) {
-                st.auto_update = v;
-            }
-            if let Some(m) = parsed.get("mirrorPrefix").and_then(|s| s.as_str()) {
-                st.mirror_prefix = m.trim().to_string();
-            }
-            match state::save_state(&st) {
-                Ok(()) => send_json(&mut stream, "200 OK", &json!({ "ok": true, "state": st })),
+            match state::update_state(|st| {
+                if let Some(v) = parsed.get("autoUpdate").and_then(|b| b.as_bool()) {
+                    st.auto_update = v;
+                }
+                if let Some(m) = parsed.get("mirrorPrefix").and_then(|s| s.as_str()) {
+                    st.mirror_prefix = m.trim().to_string();
+                }
+            }) {
+                Ok(st) => send_json(&mut stream, "200 OK", &json!({ "ok": true, "state": st })),
                 Err(e) => send_json(&mut stream, "500 Internal Server Error", &json!({ "ok": false, "error": e })),
             }
         }
@@ -329,16 +345,11 @@ pub fn handle_client_stream(mut stream: TcpStream, cfg: Arc<SidecarConfig>) {
         }
         ("POST", "/api/relaunch") => {
             // 触发重启时同步清理待生效更新标记，确保即使运行在旧版引导器下重启后也不再残留绿色就绪横幅
-            let mut st = state::load_state();
-            if st.pending_update_version.is_some()
-                || st.pending_update_notes.is_some()
-                || st.pending_loader_upgrade
-            {
+            let _ = state::update_state(|st| {
                 st.pending_update_version = None;
                 st.pending_update_notes = None;
                 st.pending_loader_upgrade = false;
-                let _ = state::save_state(&st);
-            }
+            });
             let req_path = paths::relaunch_request_path();
             if let Some(parent) = req_path.parent() {
                 let _ = fs::create_dir_all(parent);

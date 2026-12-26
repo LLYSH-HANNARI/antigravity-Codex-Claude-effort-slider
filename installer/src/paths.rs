@@ -319,11 +319,8 @@ pub fn find_all_ide_extension_candidates() -> Vec<PathBuf> {
     out
 }
 
-/// 定位 Antigravity IDE 的核心扩展目标文件：
-/// 优先按内容特征选择真正包含 `BaseVsCodeWebviewDelegate` 的文件（兼容 2.6/2.8/2.9 的 dist 转发壳结构，
-/// 也兼容未来官方把主体迁入 dist/extension.js 或 package.json.main 的场景）；
-/// 若所有候选均不含该特征，则回退返回 package.json.main 或首个存在候选，以便修补器明确报错而不静默跳过。
-pub fn find_ide_extension_files() -> Vec<PathBuf> {
+/// 定位 Antigravity IDE 的核心扩展目标文件，并复用特征探测时已读取的文件正文避免二次读盘
+pub fn find_ide_extension_files_with_text() -> Vec<(PathBuf, Option<String>)> {
     let mut out = Vec::new();
     for app_dir in find_ide_roots() {
         let candidates = collect_ide_extension_candidates(&app_dir);
@@ -331,27 +328,39 @@ pub fn find_ide_extension_files() -> Vec<PathBuf> {
             continue;
         }
 
-        // 1. 按内容特征精准匹配真正承载 BaseVsCodeWebviewDelegate 的模块
-        let matched = candidates.iter().find(|p| {
-            fs::read_to_string(p)
-                .map(|src| src.contains(IDE_WEBVIEW_DELEGATE_MARKER))
-                .unwrap_or(false)
-        });
+        // 1. 按内容特征精准匹配真正承载 BaseVsCodeWebviewDelegate 的模块，命中即透传正文
+        let mut matched: Option<(PathBuf, String)> = None;
+        for p in &candidates {
+            if let Ok(src) = fs::read_to_string(p) {
+                if src.contains(IDE_WEBVIEW_DELEGATE_MARKER) {
+                    matched = Some((p.clone(), src));
+                    break;
+                }
+            }
+        }
 
-        if let Some(target) = matched {
-            out.push(target.clone());
+        if let Some((target, src)) = matched {
+            out.push((target, Some(src)));
             continue;
         }
 
         // 2. 兜底回退：优先 package.json.main，其次首个候选（供上层 patcher 返回清晰的不兼容错误）
         let agy_dir = app_dir.join("extensions").join("agy");
         if let Some(pkg_main) = resolve_ide_package_main_entry(&agy_dir) {
-            out.push(pkg_main);
+            out.push((pkg_main, None));
         } else {
-            out.push(candidates[0].clone());
+            out.push((candidates[0].clone(), None));
         }
     }
     out
+}
+
+/// 定位 Antigravity IDE 的核心扩展目标文件
+pub fn find_ide_extension_files() -> Vec<PathBuf> {
+    find_ide_extension_files_with_text()
+        .into_iter()
+        .map(|(p, _)| p)
+        .collect()
 }
 
 /// 定位旧版曾修补过的 IDE 遗留文件 (`workbench.js` / `jetskiAgent/main.js`)，用于平滑迁移清理

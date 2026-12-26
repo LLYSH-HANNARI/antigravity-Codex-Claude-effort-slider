@@ -3,9 +3,19 @@
 use serde::{Deserialize, Serialize};
 use std::fs;
 use std::path::Path;
-use std::time::{SystemTime, UNIX_EPOCH};
+use std::sync::atomic::{AtomicU64, Ordering};
+use std::sync::{Mutex, OnceLock};
+use std::thread;
+use std::time::{Duration, SystemTime, UNIX_EPOCH};
 
 use crate::paths;
+
+static STATE_IO_LOCK: OnceLock<Mutex<()>> = OnceLock::new();
+static TMP_SEQ: AtomicU64 = AtomicU64::new(1);
+
+fn state_io_lock() -> &'static Mutex<()> {
+    STATE_IO_LOCK.get_or_init(|| Mutex::new(()))
+}
 
 /// 当前动态引导器协议版本（v5：同步 geminiStyle / geminiThumb 外观白名单与跨窗口状态指纹广播）
 pub const LOADER_VERSION: u32 = 5;
@@ -155,12 +165,7 @@ pub fn now_unix_secs() -> u64 {
         .unwrap_or(0)
 }
 
-/// 从磁盘加载 state.json；若不存在或损坏则返回默认值
-pub fn load_state() -> PluginState {
-    load_state_from(&paths::state_json_path())
-}
-
-pub fn load_state_from(path: &Path) -> PluginState {
+fn load_state_from_unlocked(path: &Path) -> PluginState {
     let Ok(raw) = fs::read_to_string(path) else {
         return PluginState::default();
     };
@@ -168,23 +173,91 @@ pub fn load_state_from(path: &Path) -> PluginState {
     normalize_state(parsed)
 }
 
-/// 原子保存 state.json（先写临时文件再 rename/覆盖）
-pub fn save_state(state: &PluginState) -> Result<(), String> {
-    save_state_to(&paths::state_json_path(), state)
+#[cfg(windows)]
+fn replace_file_atomic(tmp: &Path, dst: &Path) -> Result<(), String> {
+    use std::os::windows::ffi::OsStrExt;
+    use windows_sys::Win32::Storage::FileSystem::{MoveFileExW, MOVEFILE_REPLACE_EXISTING};
+
+    let src_w: Vec<u16> = tmp.as_os_str().encode_wide().chain(std::iter::once(0)).collect();
+    let dst_w: Vec<u16> = dst.as_os_str().encode_wide().chain(std::iter::once(0)).collect();
+
+    let mut last_err = std::io::Error::last_os_error();
+    for attempt in 0..5u64 {
+        let ok = unsafe { MoveFileExW(src_w.as_ptr(), dst_w.as_ptr(), MOVEFILE_REPLACE_EXISTING) };
+        if ok != 0 {
+            return Ok(());
+        }
+        last_err = std::io::Error::last_os_error();
+        if attempt < 4 {
+            thread::sleep(Duration::from_millis(10 * (attempt + 1)));
+        }
+    }
+    let _ = fs::remove_file(tmp);
+    Err(format!("替换 state.json 失败: {last_err}"))
 }
 
-pub fn save_state_to(path: &Path, state: &PluginState) -> Result<(), String> {
+#[cfg(not(windows))]
+fn replace_file_atomic(tmp: &Path, dst: &Path) -> Result<(), String> {
+    fs::rename(tmp, dst).map_err(|e| {
+        let _ = fs::remove_file(tmp);
+        format!("替换 state.json 失败: {e}")
+    })
+}
+
+fn save_state_to_unlocked(path: &Path, state: &PluginState) -> Result<(), String> {
     if let Some(parent) = path.parent() {
         fs::create_dir_all(parent).map_err(|e| format!("创建状态目录失败: {e}"))?;
     }
     let normalized = normalize_state(state.clone());
     let json = serde_json::to_string_pretty(&normalized)
         .map_err(|e| format!("序列化 state.json 失败: {e}"))?;
-    let tmp = path.with_extension("json.tmp");
+    let seq = TMP_SEQ.fetch_add(1, Ordering::Relaxed);
+    let pid = std::process::id();
+    let file_name = path
+        .file_name()
+        .and_then(|s| s.to_str())
+        .unwrap_or("state.json");
+    let tmp = path.with_file_name(format!(".{file_name}.{pid}.{seq}.tmp"));
     fs::write(&tmp, format!("{json}\n")).map_err(|e| format!("写入临时状态文件失败: {e}"))?;
-    if path.exists() {
-        let _ = fs::remove_file(path);
-    }
-    fs::rename(&tmp, path).map_err(|e| format!("替换 state.json 失败: {e}"))?;
-    Ok(())
+    replace_file_atomic(&tmp, path)
+}
+
+/// 从磁盘加载 state.json；若不存在或损坏则返回默认值
+pub fn load_state() -> PluginState {
+    load_state_from(&paths::state_json_path())
+}
+
+pub fn load_state_from(path: &Path) -> PluginState {
+    let _guard = state_io_lock().lock().unwrap_or_else(|e| e.into_inner());
+    load_state_from_unlocked(path)
+}
+
+/// 原子保存 state.json（先写唯一临时文件再原子覆盖替换，杜绝文件消失空窗）
+pub fn save_state(state: &PluginState) -> Result<(), String> {
+    save_state_to(&paths::state_json_path(), state)
+}
+
+pub fn save_state_to(path: &Path, state: &PluginState) -> Result<(), String> {
+    let _guard = state_io_lock().lock().unwrap_or_else(|e| e.into_inner());
+    save_state_to_unlocked(path, state)
+}
+
+/// 进程内串行化读-改-写事务，防止多线程并发写入导致配置相互覆盖
+pub fn update_state<F>(mutator: F) -> Result<PluginState, String>
+where
+    F: FnOnce(&mut PluginState),
+{
+    update_state_at(&paths::state_json_path(), mutator)
+}
+
+pub fn update_state_at<F>(path: &Path, mutator: F) -> Result<PluginState, String>
+where
+    F: FnOnce(&mut PluginState),
+{
+    let _guard = state_io_lock().lock().unwrap_or_else(|e| e.into_inner());
+    let mut st = load_state_from_unlocked(path);
+    mutator(&mut st);
+    let normalized = normalize_state(st);
+    save_state_to_unlocked(path, &normalized)?;
+    Ok(normalized)
 }

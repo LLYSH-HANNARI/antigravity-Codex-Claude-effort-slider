@@ -4926,4 +4926,219 @@ await test("30. 单页合体演示主页契约：dist/index.html 真实运行 cl
   }
 });
 
+await test("31. 性能优化回归验证：共享主题 MO 过滤非主题 style、右键防泄漏与共享 IDE SSE、星穹单帧去重/静态阴影/光晕复用", async () => {
+  // 1. R4：非主题 body.style 变更（如 cursor/overflow）应被共享主题 MO 直接过滤，0 次触发 getComputedStyle / scan()
+  const env = createPerfTestEnv({
+    withMO: true,
+    withRO: true,
+    settingsJson: JSON.stringify({ v: 1, geminiStyle: "gemini", geminiThumb: "bridge-evo", motion: "full", ticks: "highlight" })
+  });
+  let csReads = 0;
+  env.win.getComputedStyle = () => {
+    csReads += 1;
+    return { backgroundColor: "rgb(18, 18, 24)", color: "rgb(240, 240, 245)" };
+  };
+  let fiberReads = 0;
+  const trigBtn = env.makeNode("button");
+  trigBtn.setAttribute("data-testid", "model-selector-trigger");
+  const outerSpan = env.makeNode("span");
+  outerSpan.classList.add("min-w-0");
+  const effSpan = env.makeNode("span");
+  effSpan.classList.add("opacity-70");
+  effSpan.textContent = " High";
+  outerSpan.appendChild(effSpan);
+  trigBtn.appendChild(outerSpan);
+  env.body.appendChild(trigBtn);
+  const fOpts = [
+    { label: "Gemini Neon (Low)", value: 1 },
+    { label: "Gemini Neon (High)", value: 2 }
+  ];
+  const fNode = { return: null };
+  Object.defineProperty(fNode, "memoizedProps", {
+    get() {
+      fiberReads += 1;
+      return { open: false, setIsOpen() {}, setSelectedModel() {}, modelOptions: fOpts, selectedModel: fOpts[1] };
+    }
+  });
+  trigBtn.__reactFiber$opt = fNode;
+
+  const obs = slider.installAntigravityObserver({ document: env.doc, window: env.win });
+  const closeSet1 = slider.openSettingsPanel({ document: env.doc, window: env.win, x: 20, y: 20 });
+  const themeMos = env.moInstances.filter((o) => o.target === env.doc.documentElement);
+  assert.equal(themeMos.length, 1, "观察器与右键面板必须共享同一个 document 主题 MutationObserver");
+
+  // 模拟宿主修改非主题 body.style（cursor / overflow），主题内联样式指纹未变 -> 0 次 getComputedStyle / Fiber 扫描
+  csReads = 0;
+  fiberReads = 0;
+  env.body.style.cursor = "col-resize";
+  themeMos[0].trigger([{ type: "attributes", target: env.body, attributeName: "style" }]);
+  env.flushRaf();
+  assert.equal(csReads, 0, "无关 body.style 变更不得触发同步 getComputedStyle");
+  assert.equal(fiberReads, 0, "无关 body.style 变更不得触发冗余 scan()/Fiber 扫描");
+
+  // 2. R6：直接重开 openSettingsPanel 必须先触发旧面板 __cesClose() 清理监听，且 IDE 多次订阅复用单条 EventSource
+  let close1Notified = 0;
+  closeSet1();
+  const closeA = slider.openSettingsPanel({
+    document: env.doc,
+    window: env.win,
+    x: 20,
+    y: 20,
+    onClose() { close1Notified += 1; }
+  });
+  const closeB = slider.openSettingsPanel({ document: env.doc, window: env.win, x: 40, y: 40 });
+  assert.equal(close1Notified, 1, "直接重开 openSettingsPanel 必须先调用旧面板 __cesClose() 避免监听泄漏");
+  closeA(); // 幂等重复调用安全
+  assert.equal(close1Notified, 1, "closePanel 必须幂等，不重复触发 onClose");
+  closeB();
+
+  let esCreated = 0;
+  let esClosed = 0;
+  const ideWin = {
+    location: { protocol: "http:", hostname: "127.0.0.1" },
+    fetch: async () => ({ json: async () => ({}) }),
+    EventSource: class MockES {
+      constructor() {
+        esCreated += 1;
+        this.listeners = new Map();
+      }
+      addEventListener(t, fn) { this.listeners.set(t, fn); }
+      removeEventListener(t) { this.listeners.delete(t); }
+      close() { esClosed += 1; }
+    }
+  };
+  const ideBridge = slider.resolveHostBridge(ideWin);
+  const off1 = ideBridge.onStateChanged(() => {});
+  const off2 = ideBridge.onStateChanged(() => {});
+  assert.equal(esCreated, 1, "同一 IDE 窗口多个订阅者必须复用单条 EventSource");
+  off1();
+  assert.equal(esClosed, 0, "仍有活跃订阅者时不得关闭共享 EventSource");
+  off2();
+  assert.equal(esClosed, 1, "最后一位订阅者退订后应立即关闭共享 EventSource");
+
+  // 3. R5 + R2 + R3：阴影下沉 .thumb-base-shell、单位圆形光晕缓存复用、星穹跳过无效 CSS 变量且切回 Codex 补写、拖动合并单帧
+  const styleEl = slider.installStyles(env.doc);
+  assert.ok(styleEl.textContent.includes(".thumb-variant svg .thumb-base-shell"), "星穹按钮外投影应下沉至静止 .thumb-base-shell 节点");
+  const rootSvgBlock = /\.ces-gemini-thumb-motion \.thumb-variant svg\s*\{[\s\S]*?\}/.exec(styleEl.textContent);
+  assert.ok(rootSvgBlock && !rootSvgBlock[0].includes("drop-shadow"), "根 <svg> 上不得保留每帧随旋转重模糊的 drop-shadow");
+
+  let radialGradCalls = 0;
+  const realLikeCtx = {
+    globalAlpha: 1,
+    fillStyle: "",
+    strokeStyle: "",
+    lineWidth: 1,
+    lineCap: "butt",
+    save() {},
+    restore() {},
+    translate() {},
+    scale() {},
+    clearRect() {},
+    fillRect() {},
+    beginPath() {},
+    closePath() {},
+    rect() {},
+    clip() {},
+    arc() {},
+    moveTo() {},
+    lineTo() {},
+    stroke() {},
+    fill() {},
+    setLineDash() {},
+    createLinearGradient() { return { addColorStop() {} }; },
+    createRadialGradient() {
+      radialGradCalls += 1;
+      return { addColorStop() {} };
+    }
+  };
+  const renderer = slider.createGeminiRailRenderer();
+  const baseParams = {
+    ctx: realLikeCtx,
+    cssW: 240,
+    cssH: 26,
+    dpr: 1,
+    pos: 0.75,
+    energy: 0.8,
+    tSec: 1.0,
+    breathClock: 1.0,
+    pal: slider.GEMINI_PALETTES.velvet,
+    pad: 13,
+    thumbX: 180,
+    tierCount: 4,
+    stationPulses: [0, 0, 0, 0],
+    railMeteors: [],
+    longMeteor: { active: false },
+    tickMode: "highlight"
+  };
+  renderer.renderFrame(baseParams);
+  const firstFrameRadials = radialGradCalls;
+  radialGradCalls = 0;
+  renderer.renderFrame({ ...baseParams, tSec: 1.016 });
+  assert.ok(firstFrameRadials >= 2, "首帧应建立背景星云与单位光晕径向渐变缓存");
+  assert.equal(radialGradCalls, 0, "同色盘同态次帧必须 100% 复用单位圆形光晕与星云渐变，0 次新建 RadialGradient");
+  assert.equal(realLikeCtx.globalAlpha, 1, "单帧结束后 ctx.globalAlpha 必须保持复位为 1");
+  renderer.destroy();
+
+  // 星穹拖动期不写无效 --ces-fill/--ces-p 且合并单帧绘制；切回 Codex 时正确补写 --ces-fill/--ces-p
+  const dragEnv = createPerfTestEnv({
+    withMO: true,
+    withRO: true,
+    settingsJson: JSON.stringify({ v: 1, geminiStyle: "gemini", geminiThumb: "bridge-evo", motion: "full", ticks: "highlight" })
+  });
+  dragEnv.doc.documentElement.classList.add("dark");
+  let frameClearCount = 0;
+  const origDragCE = dragEnv.doc.createElement.bind(dragEnv.doc);
+  dragEnv.doc.createElement = (tag) => {
+    const el = origDragCE(tag);
+    if (String(tag).toLowerCase() === "canvas") {
+      el.getContext = () => ({
+        ...createMockGeminiCanvas2d(),
+        clearRect() { frameClearCount += 1; }
+      });
+    }
+    return el;
+  };
+  const dragCont = dragEnv.makeNode("div");
+  dragEnv.body.appendChild(dragCont);
+  let dEffort = "high";
+  let dTheme = "gemini";
+  const dMounted = slider.mountCodexEffortSlider({
+    container: dragCont,
+    seat: {
+      baseName: "Gemini Neon",
+      get theme() { return dTheme; },
+      effortLevels: [{ effort: "low", label: "Low" }, { effort: "medium", label: "Medium" }, { effort: "high", label: "High" }],
+      get currentEffort() { return dEffort; },
+      selectEffort(it) { dEffort = it.effort; }
+    },
+    document: dragEnv.doc,
+    window: dragEnv.win
+  });
+  const dTrack = dragCont.querySelector('[data-ces-part="track"]');
+  assert.equal(dTrack.style.getPropertyValue("--ces-fill"), "", "星穹模式下不应向轨道写无效 --ces-fill 变量");
+  frameClearCount = 0;
+  dTrack.dispatch("pointerdown", { clientX: 200 });
+  frameClearCount = 0;
+  dTrack.dispatch("pointermove", { clientX: 160 });
+  dTrack.dispatch("pointermove", { clientX: 140 });
+  assert.equal(frameClearCount, 0, "60fps 循环活跃时连续 pointermove 应合并延迟至当帧 rAF 统一绘一次");
+  dragEnv.flushRaf();
+  assert.ok(frameClearCount >= 1, "当帧 rAF 应正常完成合并后的星穹绘制");
+  dTrack.dispatch("pointerup", { clientX: 140 });
+  dragEnv.flushRaf();
+
+  dTheme = "codex";
+  dMounted.refresh();
+  assert.ok(dTrack.style.getPropertyValue("--ces-fill").includes("calc("), "从星穹切回 Codex 后必须立即补写 --ces-fill");
+  dMounted.unmount();
+
+  // 4. R1 Sidecar 前端轻量轮询契约检查
+  const sidecarHtml = fs.readFileSync(path.join(__rootDir, "lib", "sidecar-panel.html"), "utf8");
+  assert.ok(sidecarHtml.includes("/api/state?lite=1"), "Sidecar 周期轮询应走轻量接口 /api/state?lite=1");
+  assert.ok(sidecarHtml.includes("pullInFlight"), "Sidecar 应具备在途防重入锁");
+  assert.ok(sidecarHtml.includes("lastPulledSig"), "Sidecar 应具备响应指纹判脏跳过无效重绘");
+
+  obs.stop();
+});
+
 console.log(`All ${passedCount} test suites passed!`);
