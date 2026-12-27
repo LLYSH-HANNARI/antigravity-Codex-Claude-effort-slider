@@ -475,7 +475,7 @@
         <img class="brand-logo" src="/assets/logo.svg" alt="Effort Slider Logo" />
         <div>
           <div class="brand-title" data-i18n="panelTitle">推理等级滑条</div>
-          <div class="brand-sub" id="headerSub">v1.6.0</div>
+          <div class="brand-sub" id="headerSub">v1.6.1</div>
         </div>
       </div>
       <button type="button" class="btn is-ghost sm" id="refreshBtn" data-i18n="refresh">刷新</button>
@@ -575,7 +575,7 @@
 
         <div class="row">
           <div class="row-info">
-            <div class="row-title"><span data-i18n="currentVersionPrefix">当前版本：</span><span id="currentVersionText">v1.6.0</span></div>
+            <div class="row-title"><span data-i18n="currentVersionPrefix">当前版本：</span><span id="currentVersionText">v1.6.1</span></div>
             <div class="row-desc" id="updateStatusDesc">...</div>
           </div>
           <button type="button" class="btn" id="checkUpdateBtn" data-i18n="checkUpdate">检查更新</button>
@@ -1277,7 +1277,7 @@
       }
 
       let state = {
-        version: "1.6.0",
+        version: "1.6.1",
         geminiStyle: "codex",
         geminiThumb: "bridge-evo",
         motion: "full",
@@ -1323,7 +1323,7 @@
 
       function renderAll() {
         renderTheme();
-        const ver = state.version || "1.6.0";
+        const ver = state.version || "1.6.1";
         $("headerSub").textContent = t("headerSub", { version: ver });
         $("currentVersionText").textContent = "v" + ver;
 
@@ -1616,7 +1616,7 @@
           } else if (result && result.status === "updated") {
             updateStatusHint = t("downloadedReady", { version: result.version });
           } else {
-            updateStatusHint = t("upToDate", { version: state.version || "1.6.0" });
+            updateStatusHint = t("upToDate", { version: state.version || "1.6.1" });
           }
         } catch (err) {
           updateStatusHint = t("checkFailed", { err: err && err.message ? err.message : t("networkError") });

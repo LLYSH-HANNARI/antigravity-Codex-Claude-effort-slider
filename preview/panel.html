@@ -1675,7 +1675,7 @@
     return text;
   }
 
-  var PLUGIN_VERSION = "1.6.0";
+  var PLUGIN_VERSION = "1.6.1";
 
   function isNewerVersion(remote, local) {
     function parse(raw) {
@@ -3594,7 +3594,7 @@
   }
 
   function getGeminiMeteorSpeedPx(energy) {
-    return 16 + Math.pow(Math.max(0, energy), 1.32) * 98;
+    return 14 + Math.pow(Math.max(0, energy), 1.32) * 78;
   }
 
   function resetGeminiRadiantMeteor(target, prewarm) {
@@ -3961,7 +3961,7 @@
       if (railMeteors && typeof ctx.stroke === "function") {
         var scaleX = cssW / 456;
         var scaleY = cssH / 32;
-        var speedNorm = Math.min(1, (getGeminiMeteorSpeedPx(energy) - 16) / 98);
+        var speedNorm = Math.min(1, (getGeminiMeteorSpeedPx(energy) - 14) / 78);
         ctx.lineCap = "round";
         for (var mIdx = 0; mIdx < railMeteors.length; mIdx += 1) {
           var m = railMeteors[mIdx];
