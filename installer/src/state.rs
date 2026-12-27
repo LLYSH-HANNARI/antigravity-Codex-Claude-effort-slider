@@ -17,8 +17,8 @@ fn state_io_lock() -> &'static Mutex<()> {
     STATE_IO_LOCK.get_or_init(|| Mutex::new(()))
 }
 
-/// 当前动态引导器协议版本（v5：同步 geminiStyle / geminiThumb 外观白名单与跨窗口状态指纹广播）
-pub const LOADER_VERSION: u32 = 5;
+/// 当前动态引导器协议版本（v6：Desktop 全 webContents/子帧广播、Preload 共享 IPC 分发器与瞬态读盘保护）
+pub const LOADER_VERSION: u32 = 6;
 
 /// 当前二进制内置打包的客户端版本号
 pub const BUNDLED_VERSION: &str = env!("CARGO_PKG_VERSION");

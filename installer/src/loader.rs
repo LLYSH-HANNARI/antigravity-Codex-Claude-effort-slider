@@ -228,7 +228,7 @@ pub fn build_desktop_main_patch(plugin_root: &Path, fallback_client_js: &str) ->
     const path = require('node:path');
     const {{ execFile, spawn }} = require('node:child_process');
     const electronMod = require('electron');
-    const {{ app, ipcMain, BrowserWindow, Notification }} = electronMod;
+    const {{ app, ipcMain, BrowserWindow, Notification, webContents }} = electronMod;
 
     const DEFAULT_PLUGIN_ROOT = {root_lit};
     const FALLBACK_CLIENT_CODE = {fallback_lit};
@@ -251,10 +251,31 @@ pub fn build_desktop_main_patch(plugin_root: &Path, fallback_client_js: &str) ->
       return path.join(getPluginRoot(), 'lib', 'client.js');
     }}
 
-    function readStateSafe() {{
+    function defaultStateObj() {{
+      return {{
+        version: '{pkg_ver}',
+        loaderVersion: {ver},
+        geminiStyle: 'codex',
+        geminiThumb: 'bridge-evo',
+        motion: 'full',
+        ticks: 'highlight',
+        autoUpdate: true,
+        checkIntervalHours: 12,
+        mirrorPrefix: '',
+        lastCheckAt: 0,
+        pendingUpdateVersion: null,
+        pendingUpdateNotes: null,
+        pendingLoaderUpgrade: false,
+        platform: 'desktop',
+        canRelaunch: true
+      }};
+    }}
+
+    function readStateFromDisk() {{
       try {{
         const raw = fs.readFileSync(getStatePath(), 'utf8');
         const parsed = JSON.parse(raw);
+        if (!parsed || typeof parsed !== 'object') return null;
         const geminiStyle = parsed.geminiStyle === 'gemini' ? 'gemini' : 'codex';
         const geminiThumb = (parsed.geminiThumb === 'armillary-evo' || parsed.geminiThumb === 'astrolabe-evo') ? parsed.geminiThumb : 'bridge-evo';
         const motion = (parsed.motion === 'fast' || parsed.motion === 'quick') ? parsed.motion : 'full';
@@ -277,32 +298,51 @@ pub fn build_desktop_main_patch(plugin_root: &Path, fallback_client_js: &str) ->
           canRelaunch: true
         }};
       }} catch {{
-        return {{
-          version: '{pkg_ver}',
-          loaderVersion: {ver},
-          geminiStyle: 'codex',
-          geminiThumb: 'bridge-evo',
-          motion: 'full',
-          ticks: 'highlight',
-          autoUpdate: true,
-          checkIntervalHours: 12,
-          mirrorPrefix: '',
-          lastCheckAt: 0,
-          pendingUpdateVersion: null,
-          pendingUpdateNotes: null,
-          pendingLoaderUpgrade: false,
-          platform: 'desktop',
-          canRelaunch: true
-        }};
+        return null;
       }}
+    }}
+
+    function readStateSafe() {{
+      return readStateFromDisk() || defaultStateObj();
     }}
 
     let lastBroadcastStateJson = '';
     function broadcastToAllWindows(channel, payload) {{
       try {{
-        for (const win of BrowserWindow.getAllWindows()) {{
-          if (win && !win.isDestroyed() && win.webContents) {{
-            win.webContents.send(channel, payload);
+        const visited = new Set();
+        const deliver = (wc) => {{
+          if (!wc || visited.has(wc)) return;
+          visited.add(wc);
+          try {{
+            if (typeof wc.isDestroyed === 'function' && wc.isDestroyed()) return;
+            if (typeof wc.getType === 'function' && wc.getType() === 'devtools') return;
+            if (typeof wc.send === 'function') {{
+              wc.send(channel, payload);
+            }}
+            const mf = wc.mainFrame;
+            if (mf && Array.isArray(mf.framesInSubtree)) {{
+              for (const frame of mf.framesInSubtree) {{
+                if (!frame || frame === mf) continue;
+                try {{
+                  if (typeof frame.isDestroyed === 'function' && frame.isDestroyed()) continue;
+                  if (typeof frame.send === 'function') {{
+                    frame.send(channel, payload);
+                  }}
+                }} catch {{}}
+              }}
+            }}
+          }} catch {{}}
+        }};
+        if (webContents && typeof webContents.getAllWebContents === 'function') {{
+          for (const wc of webContents.getAllWebContents()) {{
+            deliver(wc);
+          }}
+        }}
+        if (BrowserWindow && typeof BrowserWindow.getAllWindows === 'function') {{
+          for (const win of BrowserWindow.getAllWindows()) {{
+            if (win && !win.isDestroyed() && win.webContents) {{
+              deliver(win.webContents);
+            }}
           }}
         }}
       }} catch {{}}
@@ -519,38 +559,55 @@ pub fn build_desktop_main_patch(plugin_root: &Path, fallback_client_js: &str) ->
           }}
         }} catch {{}}
         let watchDebounce = null;
+        let transientRetryTimer = null;
         let lastStateStatSig = '';
         let desktopWatcher = null;
         let desktopFallbackTimer = null;
-        const checkSignalsAndState = (forceRead) => {{
+        const clearTransientRetry = () => {{
+          if (transientRetryTimer) {{
+            clearTimeout(transientRetryTimer);
+            transientRetryTimer = null;
+          }}
+        }};
+        const checkSignalsAndState = (forceRead, fromRetry) => {{
           try {{
             const relaunchFile = path.join(rootDir, '.relaunch-request');
             if (fs.existsSync(relaunchFile)) {{
+              clearTransientRetry();
               try {{ fs.unlinkSync(relaunchFile); }} catch {{}}
               triggerRelaunch();
               return;
             }}
             const uninstallFile = path.join(rootDir, '.uninstall-request');
             if (fs.existsSync(uninstallFile)) {{
+              clearTransientRetry();
               try {{ fs.unlinkSync(uninstallFile); }} catch {{}}
               broadcastToAllWindows('codex-slider:uninstalled', {{ ok: true, fromSidecar: true }});
               return;
             }}
             const statePath = getStatePath();
-            if (!forceRead) {{
-              try {{
-                const stStat = fs.statSync(statePath);
-                const sig = String(stStat.mtimeMs) + ':' + String(stStat.size);
-                if (sig === lastStateStatSig) return;
-                lastStateStatSig = sig;
-              }} catch {{}}
-            }} else {{
-              try {{
-                const stStat = fs.statSync(statePath);
-                lastStateStatSig = String(stStat.mtimeMs) + ':' + String(stStat.size);
-              }} catch {{}}
+            let nextStatSig = '';
+            try {{
+              const stStat = fs.statSync(statePath);
+              nextStatSig = String(stStat.mtimeMs) + ':' + String(stStat.size) + ':' + String(stStat.ctimeMs || 0);
+            }} catch {{}}
+            if (!forceRead && nextStatSig && nextStatSig === lastStateStatSig) {{
+              return;
             }}
-            broadcastStateChanged(readStateSafe());
+            // Windows MoveFileExW 原子替换窗口若短暂不可读，避免把默认值误广播出去，仅单次延迟 120ms 复读（防异常文件 8Hz 自旋）
+            const diskState = readStateFromDisk();
+            if (!diskState) {{
+              if (!fromRetry && !transientRetryTimer && fs.existsSync(statePath)) {{
+                transientRetryTimer = setTimeout(() => {{
+                  transientRetryTimer = null;
+                  checkSignalsAndState(true, true);
+                }}, 120);
+              }}
+              return;
+            }}
+            clearTransientRetry();
+            if (nextStatSig) lastStateStatSig = nextStatSig;
+            broadcastStateChanged(diskState);
           }} catch {{}}
         }};
 
@@ -627,47 +684,57 @@ pub fn build_desktop_preload_patch() -> String {
 /* __AG_LOADER_VERSION={ver}__ */
 try {{
   const __agElectron = require('electron');
-  if (__agElectron && __agElectron.contextBridge && __agElectron.ipcRenderer) {{
+  if (__agElectron && __agElectron.ipcRenderer) {{
+    // 模块级共享 IPC 分发器：每个频道仅向 ipcRenderer 绑定一次常驻监听，各订阅者独立增删 Set，彻底隔离生命周期
+    const __agChannelSubscribers = new Map();
+    const __agEnsureChannelDispatcher = (channel) => {{
+      let subs = __agChannelSubscribers.get(channel);
+      if (!subs) {{
+        subs = new Set();
+        __agChannelSubscribers.set(channel, subs);
+        __agElectron.ipcRenderer.on(channel, (_ev, payload) => {{
+          for (const fn of Array.from(subs)) {{
+            try {{ fn(payload); }} catch {{}}
+          }}
+        }});
+      }}
+      return subs;
+    }};
+    const __agSubscribeChannel = (channel, callback) => {{
+      if (typeof callback !== 'function') return () => {{}};
+      const subs = __agEnsureChannelDispatcher(channel);
+      subs.add(callback);
+      let active = true;
+      return () => {{
+        if (!active) return;
+        active = false;
+        subs.delete(callback);
+      }};
+    }};
+    const __agBridgeApi = {{
+      platform: 'desktop',
+      getState: () => __agElectron.ipcRenderer.invoke('codex-slider:get-state'),
+      saveConfig: (cfg) => __agElectron.ipcRenderer.invoke('codex-slider:save-config', cfg),
+      checkUpdate: () => __agElectron.ipcRenderer.invoke('codex-slider:check-update'),
+      uninstall: () => __agElectron.ipcRenderer.invoke('codex-slider:uninstall'),
+      relaunch: () => __agElectron.ipcRenderer.invoke('codex-slider:relaunch'),
+      onStateChanged: (callback) => __agSubscribeChannel('codex-slider:state-changed', callback),
+      onUninstalled: (callback) => __agSubscribeChannel('codex-slider:uninstalled', callback),
+      onUpdateReady: (callback) => __agSubscribeChannel('codex-slider:update-ready', callback)
+    }};
     try {{
-      __agElectron.contextBridge.exposeInMainWorld('__agCodexSliderBridge', {{
-        platform: 'desktop',
-        getState: () => __agElectron.ipcRenderer.invoke('codex-slider:get-state'),
-        saveConfig: (cfg) => __agElectron.ipcRenderer.invoke('codex-slider:save-config', cfg),
-        checkUpdate: () => __agElectron.ipcRenderer.invoke('codex-slider:check-update'),
-        uninstall: () => __agElectron.ipcRenderer.invoke('codex-slider:uninstall'),
-        relaunch: () => __agElectron.ipcRenderer.invoke('codex-slider:relaunch'),
-        onStateChanged: (callback) => {{
-          if (typeof callback !== 'function') return () => {{}};
-          const handler = (_ev, payload) => {{
-            try {{ callback(payload); }} catch {{}}
-          }};
-          __agElectron.ipcRenderer.on('codex-slider:state-changed', handler);
-          return () => {{
-            try {{ __agElectron.ipcRenderer.removeListener('codex-slider:state-changed', handler); }} catch {{}}
-          }};
-        }},
-        onUninstalled: (callback) => {{
-          if (typeof callback !== 'function') return () => {{}};
-          const handler = (_ev, payload) => {{
-            try {{ callback(payload); }} catch {{}}
-          }};
-          __agElectron.ipcRenderer.on('codex-slider:uninstalled', handler);
-          return () => {{
-            try {{ __agElectron.ipcRenderer.removeListener('codex-slider:uninstalled', handler); }} catch {{}}
-          }};
-        }},
-        onUpdateReady: (callback) => {{
-          if (typeof callback !== 'function') return () => {{}};
-          const handler = (_ev, payload) => {{
-            try {{ callback(payload); }} catch {{}}
-          }};
-          __agElectron.ipcRenderer.on('codex-slider:update-ready', handler);
-          return () => {{
-            try {{ __agElectron.ipcRenderer.removeListener('codex-slider:update-ready', handler); }} catch {{}}
-          }};
+      if (__agElectron.contextBridge && typeof __agElectron.contextBridge.exposeInMainWorld === 'function') {{
+        __agElectron.contextBridge.exposeInMainWorld('__agCodexSliderBridge', __agBridgeApi);
+      }} else if (typeof window !== 'undefined' && !window.__agCodexSliderBridge) {{
+        window.__agCodexSliderBridge = __agBridgeApi;
+      }}
+    }} catch {{
+      try {{
+        if (typeof window !== 'undefined' && !window.__agCodexSliderBridge) {{
+          window.__agCodexSliderBridge = __agBridgeApi;
         }}
-      }});
-    }} catch {{}}
+      }} catch {{}}
+    }}
   }}
 
   const __agInjectMainWorld = async () => {{
@@ -759,10 +826,30 @@ pub fn build_ide_extension_patch(
       return FALLBACK_CLIENT_CODE;
     }}
 
-    function readStateSafe() {{
+    function defaultIdeStateObj() {{
+      return {{
+        version: '{pkg_ver}',
+        loaderVersion: {ver},
+        geminiStyle: 'codex',
+        geminiThumb: 'bridge-evo',
+        motion: 'full',
+        ticks: 'highlight',
+        autoUpdate: true,
+        checkIntervalHours: 12,
+        mirrorPrefix: '',
+        lastCheckAt: 0,
+        pendingUpdateVersion: null,
+        pendingUpdateNotes: null,
+        platform: 'ide',
+        canRelaunch: true
+      }};
+    }}
+
+    function readStateFromDisk() {{
       try {{
         const p = path.join(getPluginRoot(), 'state.json');
         const parsed = JSON.parse(fs.readFileSync(p, 'utf8'));
+        if (!parsed || typeof parsed !== 'object') return null;
         const geminiStyle = parsed.geminiStyle === 'gemini' ? 'gemini' : 'codex';
         const geminiThumb = (parsed.geminiThumb === 'armillary-evo' || parsed.geminiThumb === 'astrolabe-evo') ? parsed.geminiThumb : 'bridge-evo';
         const motion = (parsed.motion === 'fast' || parsed.motion === 'quick') ? parsed.motion : 'full';
@@ -784,23 +871,12 @@ pub fn build_ide_extension_patch(
           canRelaunch: true
         }};
       }} catch {{
-        return {{
-          version: '{pkg_ver}',
-          loaderVersion: {ver},
-          geminiStyle: 'codex',
-          geminiThumb: 'bridge-evo',
-          motion: 'full',
-          ticks: 'highlight',
-          autoUpdate: true,
-          checkIntervalHours: 12,
-          mirrorPrefix: '',
-          lastCheckAt: 0,
-          pendingUpdateVersion: null,
-          pendingUpdateNotes: null,
-          platform: 'ide',
-          canRelaunch: true
-        }};
+        return null;
       }}
+    }}
+
+    function readStateSafe() {{
+      return readStateFromDisk() || defaultIdeStateObj();
     }}
 
     const sseClients = new Set();
@@ -1009,26 +1085,19 @@ pub fn build_ide_extension_patch(
               stopIdeSyncLoops();
               return;
             }}
-            let shouldRead = Boolean(forceRead);
-            if (!shouldRead) {{
-              try {{
-                const stStat = fs.statSync(path.join(getPluginRoot(), 'state.json'));
-                const sig = String(stStat.mtimeMs) + ':' + String(stStat.size);
-                if (sig !== ideLastStatSig) {{
-                  ideLastStatSig = sig;
-                  shouldRead = true;
-                }}
-              }} catch {{
-                shouldRead = true;
-              }}
-            }} else {{
-              try {{
-                const stStat = fs.statSync(path.join(getPluginRoot(), 'state.json'));
-                ideLastStatSig = String(stStat.mtimeMs) + ':' + String(stStat.size);
-              }} catch {{}}
-            }}
+            const statePath = path.join(getPluginRoot(), 'state.json');
+            let nextSig = '';
+            try {{
+              const stStat = fs.statSync(statePath);
+              nextSig = String(stStat.mtimeMs) + ':' + String(stStat.size) + ':' + String(stStat.ctimeMs || 0);
+            }} catch {{}}
+            const shouldRead = Boolean(forceRead) || !nextSig || nextSig !== ideLastStatSig;
             if (shouldRead) {{
-              pushIdeStateChanged(readStateSafe());
+              const diskState = readStateFromDisk();
+              if (diskState) {{
+                if (nextSig) ideLastStatSig = nextSig;
+                pushIdeStateChanged(diskState);
+              }}
             }}
             if (sendPing) {{
               for (const clientRes of Array.from(sseClients)) {{

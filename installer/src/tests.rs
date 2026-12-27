@@ -711,8 +711,8 @@ fn test_pending_update_cleanup_in_loader_sidecar_and_post_update_handoff() {
 
     let _guard = ENV_LOCK.lock().unwrap();
 
-    // 1. Desktop & IDE Loader v5 补丁均应包含 clearPendingUpdate 与启动/重启清理闭环
-    assert_eq!(LOADER_VERSION, 5);
+    // 1. Desktop & IDE Loader v6 补丁均应包含 clearPendingUpdate 与启动/重启清理闭环
+    assert_eq!(LOADER_VERSION, 6);
     let desktop_main = loader::build_desktop_main_patch(Path::new("C:/tmp/plugin"), "console.log(1);");
     assert_eq!(loader::parse_loader_version(&desktop_main), Some(LOADER_VERSION));
     assert!(desktop_main.contains("cfg.clearPendingUpdate"));
@@ -913,4 +913,57 @@ fn test_sidecar_lite_state_batch_asar_and_concurrent_atomic_state_updates() {
 
     env::remove_var("AG_SLIDER_PLUGIN_ROOT");
     let _ = fs::remove_dir_all(&tmp);
+}
+
+#[test]
+fn test_loader_v6_desktop_broadcast_and_shared_preload_dispatcher() {
+    assert_eq!(LOADER_VERSION, 6);
+
+    let desktop_main = loader::build_desktop_main_patch(Path::new("C:/tmp/plugin"), "console.log(1);");
+    assert_eq!(loader::parse_loader_version(&desktop_main), Some(6));
+    assert!(
+        desktop_main.contains("webContents.getAllWebContents()"),
+        "Loader v6 Desktop main.js 必须覆盖 webContents.getAllWebContents() 以投递 WebContentsView/webview"
+    );
+    assert!(
+        desktop_main.contains("framesInSubtree"),
+        "Loader v6 Desktop main.js 必须遍历 mainFrame.framesInSubtree 以覆盖子帧"
+    );
+    assert!(
+        desktop_main.contains("readStateFromDisk()"),
+        "Loader v6 Desktop main.js 必须具备瞬态读盘保护，避免原子替换窗口误广播默认值"
+    );
+    assert!(
+        desktop_main.contains("stStat.ctimeMs"),
+        "Loader v6 Desktop main.js 文件指纹应包含 ctimeMs 应对 Windows 原子替换"
+    );
+    assert!(
+        desktop_main.contains("checkSignalsAndState(true, true)")
+            && desktop_main.contains("!fromRetry && !transientRetryTimer"),
+        "Loader v6 Desktop main.js 瞬态读盘重试必须限定单次（fromRetry），严禁异常 state.json 触发 120ms 无限自旋"
+    );
+    assert!(
+        desktop_main.contains("clearTransientRetry()"),
+        "Loader v6 Desktop main.js 读成功或信号早退时应清理挂起的 transientRetryTimer"
+    );
+
+    let desktop_preload = loader::build_desktop_preload_patch();
+    assert_eq!(loader::parse_loader_version(&desktop_preload), Some(6));
+    assert!(
+        desktop_preload.contains("__agChannelSubscribers"),
+        "Loader v6 Desktop preload.js 必须使用模块级共享 IPC 分发器隔离多订阅生命周期"
+    );
+    assert!(
+        desktop_preload.contains("__agSubscribeChannel('codex-slider:state-changed'"),
+        "onStateChanged 应通过共享频道分发器挂载"
+    );
+    assert!(
+        !desktop_preload.contains("removeListener('codex-slider:state-changed'"),
+        "单个面板退订绝不应直接对 ipcRenderer 调用 removeListener 影响共享通道"
+    );
+
+    let ide_ext = loader::build_ide_extension_patch(Path::new("C:/tmp/plugin"), "console.log(1);", "Jx");
+    assert_eq!(loader::parse_loader_version(&ide_ext), Some(6));
+    assert!(ide_ext.contains("readStateFromDisk()"));
+    assert!(ide_ext.contains("stStat.ctimeMs"));
 }

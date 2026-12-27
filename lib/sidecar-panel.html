@@ -1392,8 +1392,16 @@
       }
 
       let pullInFlight = false;
+      let pullInFlightIsFull = false;
+      let pullInFlightForce = false;
+      let pullInFlightSeq = 0;
+      let pullInFlightHadMutation = false;
+      let pullInFlightAt = 0;
       let pendingFullPull = false;
       let lastPulledSig = "";
+      // 单调写操作代际号：防止在途的旧轮询响应或乱序 POST 覆盖最新的乐观 UI 状态
+      let stateMutationSeq = 0;
+      let activeMutations = 0;
 
       async function pullState(options) {
         if (isUninstalled) return;
@@ -1401,16 +1409,38 @@
         const isLite = Boolean(opts.lite);
         const force = Boolean(opts.force);
         if (pullInFlight) {
-          if (!isLite || force) pendingFullPull = true;
+          if (!isLite || force) {
+            // 仅当在途请求已是 300ms 内的同代际无并发写全量拉取时直接复用，避免启动/切窗触发双次全量磁盘探测
+            const canCoalesceFull =
+              pullInFlightIsFull &&
+              pullInFlightSeq === stateMutationSeq &&
+              !pullInFlightHadMutation &&
+              activeMutations === 0 &&
+              (Date.now() - pullInFlightAt < 300);
+            if (canCoalesceFull) {
+              if (force) pullInFlightForce = true;
+            } else {
+              pendingFullPull = true;
+            }
+          }
           return;
         }
+        const reqSeq = stateMutationSeq;
         pullInFlight = true;
+        pullInFlightIsFull = !isLite;
+        pullInFlightForce = force;
+        pullInFlightSeq = reqSeq;
+        pullInFlightHadMutation = activeMutations > 0;
+        pullInFlightAt = Date.now();
         try {
           const url = isLite ? "/api/state?lite=1" : "/api/state";
           const res = await apiFetch(url, { method: "GET" });
           if (!res.ok) return;
           const data = await res.json();
-          if (data && data.state) state = Object.assign({}, state, data.state);
+          const stateStale = reqSeq !== stateMutationSeq || activeMutations > 0;
+          if (!stateStale && data && data.state) {
+            state = Object.assign({}, state, data.state);
+          }
           if (data && data.status) envStatus = data.status;
           if (typeof data.hostIsDark === "boolean") hostIsDark = data.hostIsDark;
           const nextSig = JSON.stringify({
@@ -1420,13 +1450,18 @@
             h: updateStatusHint,
             c: isCheckingUpdate
           });
-          if (force || nextSig !== lastPulledSig) {
-            lastPulledSig = nextSig;
+          if (force || pullInFlightForce || (!stateStale && nextSig !== lastPulledSig) || (stateStale && (data && (data.status || typeof data.hostIsDark === "boolean")))) {
+            if (!stateStale) lastPulledSig = nextSig;
             renderAll();
           }
         } catch (_) {
         } finally {
           pullInFlight = false;
+          pullInFlightIsFull = false;
+          pullInFlightForce = false;
+          pullInFlightSeq = 0;
+          pullInFlightHadMutation = false;
+          pullInFlightAt = 0;
           if (pendingFullPull && !isUninstalled) {
             pendingFullPull = false;
             void pullState({ lite: false, force: true });
@@ -1435,6 +1470,9 @@
       }
 
       async function pushSettings(payload) {
+        const mySeq = ++stateMutationSeq;
+        activeMutations += 1;
+        lastPulledSig = "";
         if (!payload.reset) {
           Object.assign(state, payload);
         } else {
@@ -1450,14 +1488,20 @@
             body: JSON.stringify(payload)
           });
           const data = await res.json();
-          if (data && data.state) {
+          if (mySeq === stateMutationSeq && data && data.state) {
             state = Object.assign({}, state, data.state);
             renderAll();
           }
-        } catch (_) {}
+        } catch (_) {
+        } finally {
+          activeMutations = Math.max(0, activeMutations - 1);
+        }
       }
 
       async function pushUpdateConfig(payload) {
+        const mySeq = ++stateMutationSeq;
+        activeMutations += 1;
+        lastPulledSig = "";
         Object.assign(state, payload);
         renderAll();
         try {
@@ -1466,11 +1510,14 @@
             body: JSON.stringify(payload)
           });
           const data = await res.json();
-          if (data && data.state) {
+          if (mySeq === stateMutationSeq && data && data.state) {
             state = Object.assign({}, state, data.state);
             renderAll();
           }
-        } catch (_) {}
+        } catch (_) {
+        } finally {
+          activeMutations = Math.max(0, activeMutations - 1);
+        }
       }
 
       function parseCssColorLuminance(colorStr) {
@@ -1523,11 +1570,14 @@
 
       $("repairBtn").addEventListener("click", async () => {
         $("repairBtn").disabled = true;
+        const reqSeq = stateMutationSeq;
         try {
           const res = await apiFetch("/api/repair", { method: "POST", body: "{}" });
           const data = await res.json();
           if (data && data.status) envStatus = data.status;
-          if (data && data.state) state = Object.assign({}, state, data.state);
+          if (reqSeq === stateMutationSeq && activeMutations === 0 && data && data.state) {
+            state = Object.assign({}, state, data.state);
+          }
           renderAll();
           showNotice(data && data.ok ? t("repairSuccess") : t("repairFail"), data && data.ok ? "ok" : "err");
         } catch (err) {
@@ -1551,12 +1601,15 @@
       $("checkUpdateBtn").addEventListener("click", async () => {
         if (isCheckingUpdate) return;
         isCheckingUpdate = true;
+        const reqSeq = stateMutationSeq;
         updateStatusHint = t("checkingRelease");
         renderAll();
         try {
           const res = await apiFetch("/api/update/check", { method: "POST", body: "{}" });
           const data = await res.json();
-          if (data && data.state) state = Object.assign({}, state, data.state);
+          if (reqSeq === stateMutationSeq && activeMutations === 0 && data && data.state) {
+            state = Object.assign({}, state, data.state);
+          }
           const result = data && data.result;
           if (!data || !data.ok) {
             updateStatusHint = t("checkFailed", { err: (result && result.message) || t("checkFallbackErr") });
