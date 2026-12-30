@@ -34,15 +34,30 @@ Neon於26.11.18發布：
 
 ## [點我線上互動展示 (Live Demo)](https://llysh-hannari.github.io/antigravity-Codex-Claude-effort-slider/)  [BiliBili影片展示](https://www.bilibili.com/video/BV1Krs363EAu/?share_source=copy_web&vd_source=c8828a7ec477afc7c143a2491eab71ca)
 
+| 模型 / 樣式 | 亮色 | 暗色 |
+| :--- | :---: | :---: |
+| Gemini 星穹 · Extra | <img src="../assets/CelestialLightExtra.gif" width="240" alt="星穹亮色 Extra 動圖" /> | <img src="../assets/CelestialDarkExtra.gif" width="240" alt="星穹暗色 Extra 動圖" /> |
+| Gemini 星穹 · High | <img src="../assets/CelestialLightHigh.png" width="240" alt="星穹亮色 High" /> | <img src="../assets/CelestialDarkHigh.png" width="240" alt="星穹暗色 High" /> |
+| Gemini 星穹 · Medium | <img src="../assets/CelestialLightMedium.png" width="240" alt="星穹亮色 Medium" /> | <img src="../assets/CelestialDarkMedium.png" width="240" alt="星穹暗色 Medium" /> |
+| Gemini 星穹 · Low | <img src="../assets/CelestialLightLow.png" width="240" alt="星穹亮色 Low" /> | <img src="../assets/CelestialDarkLow.png" width="240" alt="星穹暗色 Low" /> |
+| 按鈕 · 雙子拱橋 | <img src="../assets/ThumbBridgeLight.png" width="240" alt="雙子拱橋亮色" /> | <img src="../assets/ThumbBridgeDark.png" width="240" alt="雙子拱橋暗色" /> |
+| 按鈕 · 渾天儀 | <img src="../assets/ThumbArmillaryLight.png" width="240" alt="渾天儀亮色" /> | <img src="../assets/ThumbArmillaryDark.png" width="240" alt="渾天儀暗色" /> |
+| 按鈕 · 星盤 | <img src="../assets/ThumbAstrolabeLight.png" width="240" alt="星盤亮色" /> | <img src="../assets/ThumbAstrolabeDark.png" width="240" alt="星盤暗色" /> |
+| Claude High | ![亮色High](../assets/ClaudeLightHigh.png) | ![暗色High](../assets/ClaudeDarkHigh.png) |
+| Claude Medium | ![亮色Medium](../assets/ClaudeLightMedium.png) | ![暗色Medium](../assets/ClaudeDarkMedium.png) |
+| Claude Low | ![亮色Low](../assets/ClaudeLightLow.png) | ![暗色Low](../assets/ClaudeDarkLow.png) |
+
+<details>
+<summary>展開查看經典 Codex 樣式</summary>
+
 | 模型 | 亮色 | 暗色 |
-| :--- | :--- | :--- |
+| :--- | :---: | :---: |
 | Gemini Extra | ![亮色Extra](../assets/HydrogenLightExtra.png) | ![暗色Extra](../assets/HydrogenDarkExtra.png) |
 | Gemini High | ![亮色High](../assets/GeminiLightHigh.png) | ![暗色High](../assets/GeminiDarkHigh.png) |
 | Gemini Medium | ![亮色Medium](../assets/GeminiLightMedium.png) | ![暗色Medium](../assets/GeminiDarkMedium.png) |
 | Gemini Low | ![亮色Low](../assets/GeminiLightLow.png) | ![暗色Low](../assets/GeminiDarkLow.png) |
-| Claude High | ![亮色High](../assets/ClaudeLightHigh.png) | ![暗色High](../assets/ClaudeDarkHigh.png) |
-| Claude Medium | ![亮色Medium](../assets/ClaudeLightMedium.png) | ![暗色Medium](../assets/ClaudeDarkMedium.png) |
-| Claude Low | ![亮色Low](../assets/ClaudeLightLow.png) | ![暗色Low](../assets/ClaudeDarkLow.png) |
+
+</details>
 
 ---
 > ### 安全與運行風險警示 (Security & Runtime Warning)

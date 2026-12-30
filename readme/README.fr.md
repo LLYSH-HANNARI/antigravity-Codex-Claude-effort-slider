@@ -34,15 +34,30 @@ Publié par Neon le 18/11/2026 :
 
 ## [Tester la démo interactive en ligne (Live Demo)](https://llysh-hannari.github.io/antigravity-Codex-Claude-effort-slider/)  [Démo vidéo BiliBili](https://www.bilibili.com/video/BV1Krs363EAu/?share_source=copy_web&vd_source=c8828a7ec477afc7c143a2491eab71ca)
 
+| Modèle / Style | Mode clair | Mode sombre |
+| :--- | :---: | :---: |
+| Gemini Voûte étoilée · Extra | <img src="../assets/CelestialLightExtra.gif" width="240" alt="Voûte étoilée Clair Extra animé" /> | <img src="../assets/CelestialDarkExtra.gif" width="240" alt="Voûte étoilée Sombre Extra animé" /> |
+| Gemini Voûte étoilée · High | <img src="../assets/CelestialLightHigh.png" width="240" alt="Voûte étoilée Clair High" /> | <img src="../assets/CelestialDarkHigh.png" width="240" alt="Voûte étoilée Sombre High" /> |
+| Gemini Voûte étoilée · Medium | <img src="../assets/CelestialLightMedium.png" width="240" alt="Voûte étoilée Clair Medium" /> | <img src="../assets/CelestialDarkMedium.png" width="240" alt="Voûte étoilée Sombre Medium" /> |
+| Gemini Voûte étoilée · Low | <img src="../assets/CelestialLightLow.png" width="240" alt="Voûte étoilée Clair Low" /> | <img src="../assets/CelestialDarkLow.png" width="240" alt="Voûte étoilée Sombre Low" /> |
+| Bouton · Arche jumelle | <img src="../assets/ThumbBridgeLight.png" width="240" alt="Arche jumelle Clair" /> | <img src="../assets/ThumbBridgeDark.png" width="240" alt="Arche jumelle Sombre" /> |
+| Bouton · Sphère armillaire | <img src="../assets/ThumbArmillaryLight.png" width="240" alt="Sphère armillaire Clair" /> | <img src="../assets/ThumbArmillaryDark.png" width="240" alt="Sphère armillaire Sombre" /> |
+| Bouton · Astrolabe | <img src="../assets/ThumbAstrolabeLight.png" width="240" alt="Astrolabe Clair" /> | <img src="../assets/ThumbAstrolabeDark.png" width="240" alt="Astrolabe Sombre" /> |
+| Claude High | ![Clair High](../assets/ClaudeLightHigh.png) | ![Sombre High](../assets/ClaudeDarkHigh.png) |
+| Claude Medium | ![Clair Medium](../assets/ClaudeLightMedium.png) | ![Sombre Medium](../assets/ClaudeDarkMedium.png) |
+| Claude Low | ![Clair Low](../assets/ClaudeLightLow.png) | ![Sombre Low](../assets/ClaudeDarkLow.png) |
+
+<details>
+<summary>Déplier pour voir le style Codex classique</summary>
+
 | Modèle | Mode clair | Mode sombre |
-| :--- | :--- | :--- |
+| :--- | :---: | :---: |
 | Gemini Extra | ![Clair Extra](../assets/HydrogenLightExtra.png) | ![Sombre Extra](../assets/HydrogenDarkExtra.png) |
 | Gemini High | ![Clair High](../assets/GeminiLightHigh.png) | ![Sombre High](../assets/GeminiDarkHigh.png) |
 | Gemini Medium | ![Clair Medium](../assets/GeminiLightMedium.png) | ![Sombre Medium](../assets/GeminiDarkMedium.png) |
 | Gemini Low | ![Clair Low](../assets/GeminiLightLow.png) | ![Sombre Low](../assets/GeminiDarkLow.png) |
-| Claude High | ![Clair High](../assets/ClaudeLightHigh.png) | ![Sombre High](../assets/ClaudeDarkHigh.png) |
-| Claude Medium | ![Clair Medium](../assets/ClaudeLightMedium.png) | ![Sombre Medium](../assets/ClaudeDarkMedium.png) |
-| Claude Low | ![Clair Low](../assets/ClaudeLightLow.png) | ![Sombre Low](../assets/ClaudeDarkLow.png) |
+
+</details>
 
 ---
 > ### Avertissement de sécurité et risques d'exécution

@@ -34,15 +34,30 @@
 
 ## [Открыть интерактивное онлайн-демо (Live Demo)](https://llysh-hannari.github.io/antigravity-Codex-Claude-effort-slider/)  [Видеодемо на BiliBili](https://www.bilibili.com/video/BV1Krs363EAu/?share_source=copy_web&vd_source=c8828a7ec477afc7c143a2491eab71ca)
 
+| Модель / Стиль | Светлая тема | Темная тема |
+| :--- | :---: | :---: |
+| Gemini Звёздный свод · Extra | <img src="../assets/CelestialLightExtra.gif" width="240" alt="Звёздный свод Светлая Extra анимация" /> | <img src="../assets/CelestialDarkExtra.gif" width="240" alt="Звёздный свод Темная Extra анимация" /> |
+| Gemini Звёздный свод · High | <img src="../assets/CelestialLightHigh.png" width="240" alt="Звёздный свод Светлая High" /> | <img src="../assets/CelestialDarkHigh.png" width="240" alt="Звёздный свод Темная High" /> |
+| Gemini Звёздный свод · Medium | <img src="../assets/CelestialLightMedium.png" width="240" alt="Звёздный свод Светлая Medium" /> | <img src="../assets/CelestialDarkMedium.png" width="240" alt="Звёздный свод Темная Medium" /> |
+| Gemini Звёздный свод · Low | <img src="../assets/CelestialLightLow.png" width="240" alt="Звёздный свод Светлая Low" /> | <img src="../assets/CelestialDarkLow.png" width="240" alt="Звёздный свод Темная Low" /> |
+| Кнопка · Двойная арка | <img src="../assets/ThumbBridgeLight.png" width="240" alt="Двойная арка Светлая" /> | <img src="../assets/ThumbBridgeDark.png" width="240" alt="Двойная арка Темная" /> |
+| Кнопка · Армиллярная сфера | <img src="../assets/ThumbArmillaryLight.png" width="240" alt="Армиллярная сфера Светлая" /> | <img src="../assets/ThumbArmillaryDark.png" width="240" alt="Армиллярная сфера Темная" /> |
+| Кнопка · Астролябия | <img src="../assets/ThumbAstrolabeLight.png" width="240" alt="Астролябия Светлая" /> | <img src="../assets/ThumbAstrolabeDark.png" width="240" alt="Астролябия Темная" /> |
+| Claude High | ![Светлая High](../assets/ClaudeLightHigh.png) | ![Темная High](../assets/ClaudeDarkHigh.png) |
+| Claude Medium | ![Светлая Medium](../assets/ClaudeLightMedium.png) | ![Темная Medium](../assets/ClaudeDarkMedium.png) |
+| Claude Low | ![Светлая Low](../assets/ClaudeLightLow.png) | ![Темная Low](../assets/ClaudeDarkLow.png) |
+
+<details>
+<summary>Раскрыть классический стиль Codex</summary>
+
 | Модель | Светлая тема | Темная тема |
-| :--- | :--- | :--- |
+| :--- | :---: | :---: |
 | Gemini Extra | ![Светлая Extra](../assets/HydrogenLightExtra.png) | ![Темная Extra](../assets/HydrogenDarkExtra.png) |
 | Gemini High | ![Светлая High](../assets/GeminiLightHigh.png) | ![Темная High](../assets/GeminiDarkHigh.png) |
 | Gemini Medium | ![Светлая Medium](../assets/GeminiLightMedium.png) | ![Темная Medium](../assets/GeminiDarkMedium.png) |
 | Gemini Low | ![Светлая Low](../assets/GeminiLightLow.png) | ![Темная Low](../assets/GeminiDarkLow.png) |
-| Claude High | ![Светлая High](../assets/ClaudeLightHigh.png) | ![Темная High](../assets/ClaudeDarkHigh.png) |
-| Claude Medium | ![Светлая Medium](../assets/ClaudeLightMedium.png) | ![Темная Medium](../assets/ClaudeDarkMedium.png) |
-| Claude Low | ![Светлая Low](../assets/ClaudeLightLow.png) | ![Темная Low](../assets/ClaudeDarkLow.png) |
+
+</details>
 
 ---
 > ### Предупреждение о безопасности и рисках

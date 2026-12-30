@@ -34,15 +34,30 @@ Neon 2026.11.18 게시:
 
 ## [온라인 대화형 데모 체험 (Live Demo)](https://llysh-hannari.github.io/antigravity-Codex-Claude-effort-slider/)  [BiliBili 영상 데모](https://www.bilibili.com/video/BV1Krs363EAu/?share_source=copy_web&vd_source=c8828a7ec477afc7c143a2491eab71ca)
 
+| 모델 / 스타일 | 라이트 모드 | 다크 모드 |
+| :--- | :---: | :---: |
+| Gemini 성궁 · Extra | <img src="../assets/CelestialLightExtra.gif" width="240" alt="성궁 라이트 Extra 애니메이션" /> | <img src="../assets/CelestialDarkExtra.gif" width="240" alt="성궁 다크 Extra 애니메이션" /> |
+| Gemini 성궁 · High | <img src="../assets/CelestialLightHigh.png" width="240" alt="성궁 라이트 High" /> | <img src="../assets/CelestialDarkHigh.png" width="240" alt="성궁 다크 High" /> |
+| Gemini 성궁 · Medium | <img src="../assets/CelestialLightMedium.png" width="240" alt="성궁 라이트 Medium" /> | <img src="../assets/CelestialDarkMedium.png" width="240" alt="성궁 다크 Medium" /> |
+| Gemini 성궁 · Low | <img src="../assets/CelestialLightLow.png" width="240" alt="성궁 라이트 Low" /> | <img src="../assets/CelestialDarkLow.png" width="240" alt="성궁 다크 Low" /> |
+| 버튼 · 쌍둥이 아치 | <img src="../assets/ThumbBridgeLight.png" width="240" alt="쌍둥이 아치 라이트" /> | <img src="../assets/ThumbBridgeDark.png" width="240" alt="쌍둥이 아치 다크" /> |
+| 버튼 · 혼천의 | <img src="../assets/ThumbArmillaryLight.png" width="240" alt="혼천의 라이트" /> | <img src="../assets/ThumbArmillaryDark.png" width="240" alt="혼천의 다크" /> |
+| 버튼 · 아스트롤라베 | <img src="../assets/ThumbAstrolabeLight.png" width="240" alt="아스트롤라베 라이트" /> | <img src="../assets/ThumbAstrolabeDark.png" width="240" alt="아스트롤라베 다크" /> |
+| Claude High | ![라이트High](../assets/ClaudeLightHigh.png) | ![다크High](../assets/ClaudeDarkHigh.png) |
+| Claude Medium | ![라이트Medium](../assets/ClaudeLightMedium.png) | ![다크Medium](../assets/ClaudeDarkMedium.png) |
+| Claude Low | ![라이트Low](../assets/ClaudeLightLow.png) | ![다크Low](../assets/ClaudeDarkLow.png) |
+
+<details>
+<summary>클래식 Codex 스타일 펼쳐 보기</summary>
+
 | 모델 | 라이트 모드 | 다크 모드 |
-| :--- | :--- | :--- |
+| :--- | :---: | :---: |
 | Gemini Extra | ![라이트Extra](../assets/HydrogenLightExtra.png) | ![다크Extra](../assets/HydrogenDarkExtra.png) |
 | Gemini High | ![라이트High](../assets/GeminiLightHigh.png) | ![다크High](../assets/GeminiDarkHigh.png) |
 | Gemini Medium | ![라이트Medium](../assets/GeminiLightMedium.png) | ![다크Medium](../assets/GeminiDarkMedium.png) |
 | Gemini Low | ![라이트Low](../assets/GeminiLightLow.png) | ![다크Low](../assets/GeminiDarkLow.png) |
-| Claude High | ![라이트High](../assets/ClaudeLightHigh.png) | ![다크High](../assets/ClaudeDarkHigh.png) |
-| Claude Medium | ![라이트Medium](../assets/ClaudeLightMedium.png) | ![다크Medium](../assets/ClaudeDarkMedium.png) |
-| Claude Low | ![라이트Low](../assets/ClaudeLightLow.png) | ![다크Low](../assets/ClaudeDarkLow.png) |
+
+</details>
 
 ---
 > ### 보안 및 운영 환경 위험 경고

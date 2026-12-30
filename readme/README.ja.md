@@ -34,15 +34,30 @@ Neon による 2026.11.18 の投稿：
 
 ## [オンライン対話デモを体験 (Live Demo)](https://llysh-hannari.github.io/antigravity-Codex-Claude-effort-slider/)  [BiliBili 動画デモ](https://www.bilibili.com/video/BV1Krs363EAu/?share_source=copy_web&vd_source=c8828a7ec477afc7c143a2491eab71ca)
 
+| モデル / スタイル | ライトモード | ダークモード |
+| :--- | :---: | :---: |
+| Gemini 星穹 · Extra | <img src="../assets/CelestialLightExtra.gif" width="240" alt="星穹ライト Extra アニメーション" /> | <img src="../assets/CelestialDarkExtra.gif" width="240" alt="星穹ダーク Extra アニメーション" /> |
+| Gemini 星穹 · High | <img src="../assets/CelestialLightHigh.png" width="240" alt="星穹ライト High" /> | <img src="../assets/CelestialDarkHigh.png" width="240" alt="星穹ダーク High" /> |
+| Gemini 星穹 · Medium | <img src="../assets/CelestialLightMedium.png" width="240" alt="星穹ライト Medium" /> | <img src="../assets/CelestialDarkMedium.png" width="240" alt="星穹ダーク Medium" /> |
+| Gemini 星穹 · Low | <img src="../assets/CelestialLightLow.png" width="240" alt="星穹ライト Low" /> | <img src="../assets/CelestialDarkLow.png" width="240" alt="星穹ダーク Low" /> |
+| ノブ · 双子アーチ | <img src="../assets/ThumbBridgeLight.png" width="240" alt="双子アーチ ライト" /> | <img src="../assets/ThumbBridgeDark.png" width="240" alt="双子アーチ ダーク" /> |
+| ノブ · 渾天儀 | <img src="../assets/ThumbArmillaryLight.png" width="240" alt="渾天儀 ライト" /> | <img src="../assets/ThumbArmillaryDark.png" width="240" alt="渾天儀 ダーク" /> |
+| ノブ · アストロラーベ | <img src="../assets/ThumbAstrolabeLight.png" width="240" alt="アストロラーベ ライト" /> | <img src="../assets/ThumbAstrolabeDark.png" width="240" alt="アストロラーベ ダーク" /> |
+| Claude High | ![ライトHigh](../assets/ClaudeLightHigh.png) | ![ダークHigh](../assets/ClaudeDarkHigh.png) |
+| Claude Medium | ![ライトMedium](../assets/ClaudeLightMedium.png) | ![ダークMedium](../assets/ClaudeDarkMedium.png) |
+| Claude Low | ![ライトLow](../assets/ClaudeLightLow.png) | ![ダークLow](../assets/ClaudeDarkLow.png) |
+
+<details>
+<summary>クラシック Codex スタイルを展開して表示</summary>
+
 | モデル | ライトモード | ダークモード |
-| :--- | :--- | :--- |
+| :--- | :---: | :---: |
 | Gemini Extra | ![ライトExtra](../assets/HydrogenLightExtra.png) | ![ダークExtra](../assets/HydrogenDarkExtra.png) |
 | Gemini High | ![ライトHigh](../assets/GeminiLightHigh.png) | ![ダークHigh](../assets/GeminiDarkHigh.png) |
 | Gemini Medium | ![ライトMedium](../assets/GeminiLightMedium.png) | ![ダークMedium](../assets/GeminiDarkMedium.png) |
 | Gemini Low | ![ライトLow](../assets/GeminiLightLow.png) | ![ダークLow](../assets/GeminiDarkLow.png) |
-| Claude High | ![ライトHigh](../assets/ClaudeLightHigh.png) | ![ダークHigh](../assets/ClaudeDarkHigh.png) |
-| Claude Medium | ![ライトMedium](../assets/ClaudeLightMedium.png) | ![ダークMedium](../assets/ClaudeDarkMedium.png) |
-| Claude Low | ![ライトLow](../assets/ClaudeLightLow.png) | ![ダークLow](../assets/ClaudeDarkLow.png) |
+
+</details>
 
 ---
 > ### セキュリティおよび運用リスク警告

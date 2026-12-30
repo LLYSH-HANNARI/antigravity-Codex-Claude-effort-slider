@@ -34,15 +34,30 @@ Neon posted on 2026.11.18:
 
 ## [Click Here for Live Interactive Demo](https://llysh-hannari.github.io/antigravity-Codex-Claude-effort-slider/)  [BiliBili Video Demo](https://www.bilibili.com/video/BV1Krs363EAu/?share_source=copy_web&vd_source=c8828a7ec477afc7c143a2491eab71ca)
 
+| Model / Style | Light Mode | Dark Mode |
+| :--- | :---: | :---: |
+| Gemini Celestial · Extra | <img src="../assets/CelestialLightExtra.gif" width="240" alt="Celestial Light Extra Animated" /> | <img src="../assets/CelestialDarkExtra.gif" width="240" alt="Celestial Dark Extra Animated" /> |
+| Gemini Celestial · High | <img src="../assets/CelestialLightHigh.png" width="240" alt="Celestial Light High" /> | <img src="../assets/CelestialDarkHigh.png" width="240" alt="Celestial Dark High" /> |
+| Gemini Celestial · Medium | <img src="../assets/CelestialLightMedium.png" width="240" alt="Celestial Light Medium" /> | <img src="../assets/CelestialDarkMedium.png" width="240" alt="Celestial Dark Medium" /> |
+| Gemini Celestial · Low | <img src="../assets/CelestialLightLow.png" width="240" alt="Celestial Light Low" /> | <img src="../assets/CelestialDarkLow.png" width="240" alt="Celestial Dark Low" /> |
+| Thumb · Twin Bridge | <img src="../assets/ThumbBridgeLight.png" width="240" alt="Twin Bridge Light" /> | <img src="../assets/ThumbBridgeDark.png" width="240" alt="Twin Bridge Dark" /> |
+| Thumb · Armillary | <img src="../assets/ThumbArmillaryLight.png" width="240" alt="Armillary Light" /> | <img src="../assets/ThumbArmillaryDark.png" width="240" alt="Armillary Dark" /> |
+| Thumb · Astrolabe | <img src="../assets/ThumbAstrolabeLight.png" width="240" alt="Astrolabe Light" /> | <img src="../assets/ThumbAstrolabeDark.png" width="240" alt="Astrolabe Dark" /> |
+| Claude High | ![Light High](../assets/ClaudeLightHigh.png) | ![Dark High](../assets/ClaudeDarkHigh.png) |
+| Claude Medium | ![Light Medium](../assets/ClaudeLightMedium.png) | ![Dark Medium](../assets/ClaudeDarkMedium.png) |
+| Claude Low | ![Light Low](../assets/ClaudeLightLow.png) | ![Dark Low](../assets/ClaudeDarkLow.png) |
+
+<details>
+<summary>Expand to view Classic Codex style</summary>
+
 | Model | Light Mode | Dark Mode |
-| :--- | :--- | :--- |
+| :--- | :---: | :---: |
 | Gemini Extra | ![Light Extra](../assets/HydrogenLightExtra.png) | ![Dark Extra](../assets/HydrogenDarkExtra.png) |
 | Gemini High | ![Light High](../assets/GeminiLightHigh.png) | ![Dark High](../assets/GeminiDarkHigh.png) |
 | Gemini Medium | ![Light Medium](../assets/GeminiLightMedium.png) | ![Dark Medium](../assets/GeminiDarkMedium.png) |
 | Gemini Low | ![Light Low](../assets/GeminiLightLow.png) | ![Dark Low](../assets/GeminiDarkLow.png) |
-| Claude High | ![Light High](../assets/ClaudeLightHigh.png) | ![Dark High](../assets/ClaudeDarkHigh.png) |
-| Claude Medium | ![Light Medium](../assets/ClaudeLightMedium.png) | ![Dark Medium](../assets/ClaudeDarkMedium.png) |
-| Claude Low | ![Light Low](../assets/ClaudeLightLow.png) | ![Dark Low](../assets/ClaudeDarkLow.png) |
+
+</details>
 
 ---
 > ### Security & Runtime Warning
