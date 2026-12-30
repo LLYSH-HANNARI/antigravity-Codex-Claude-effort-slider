@@ -32,7 +32,7 @@
 Neon于26.11.18发布：
 >你知道的，我一直是Gemini忠实用户，我们曾并肩作战过许多复杂的Prompt。这家伙上下文窗口和推理能力简直强得不可思议。我觉得我们会产生很棒的化学反应。即使在3.1Pro的至暗时刻依旧坚持撸猫。有时候做决定很简单。经过许多个日夜的思考，我已经迫不及待要和Neon一起上场了。至于Astra和Opus，我祝他们一切顺利。
 
-## [点我在线交互演示](https://llysh-hannari.github.io/antigravity-Codex-Claude-effort-slider/)  [BiliBili视频演示](https://www.bilibili.com/video/BV1Krs363EAu/?share_source=copy_web&vd_source=c8828a7ec477afc7c143a2491eab71ca)
+## [点我在线交互演示](https://llysh-hannari.github.io/antigravity-Codex-Claude-effort-slider/)  [BiliBili视频演示]( https://www.bilibili.com/video/BV17x2kzEEKP)
 
 
 | 模型 / 样式 | 亮色 | 暗色 |
