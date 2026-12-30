@@ -309,9 +309,11 @@ pub fn check_and_apply_update(force: bool, background: bool) -> UpdateResult {
         }
     };
 
-    st.last_check_at = now;
     if !is_newer_version(&manifest.version, &st.version) {
-        let _ = state::save_state(&st);
+        // 仅原地提交 last_check_at，绝不拿网络 IO 前的旧快照整文件覆写用户并发修改的外观/提醒状态
+        let _ = state::update_state(|cur| {
+            cur.last_check_at = now;
+        });
         return UpdateResult {
             ok: true,
             status: "up_to_date".to_string(),
@@ -448,20 +450,28 @@ pub fn check_and_apply_update(force: bool, background: bool) -> UpdateResult {
         }
     }
 
-    st.version = manifest.version.clone();
-    st.pending_update_version = Some(manifest.version.clone());
-    st.pending_update_notes = if manifest.notes.trim().is_empty() {
+    let pending_notes = if manifest.notes.trim().is_empty() {
         None
     } else {
         Some(manifest.notes.clone())
     };
-    let _ = state::save_state(&st);
+    let target_loader_ver = st.loader_version;
+    let pending_loader_upgrade = st.pending_loader_upgrade;
+    // 事务化仅写入更新域字段，严禁覆盖下载期间用户刚提交的 geminiStyle / legacyStyleNoticeDismissed 等字段
+    let _ = state::update_state(|cur| {
+        cur.last_check_at = now;
+        cur.version = manifest.version.clone();
+        cur.loader_version = cur.loader_version.max(target_loader_ver);
+        cur.pending_update_version = Some(manifest.version.clone());
+        cur.pending_update_notes = pending_notes.clone();
+        cur.pending_loader_upgrade = pending_loader_upgrade;
+    });
 
     UpdateResult {
         ok: true,
         status: "updated".to_string(),
         version: Some(manifest.version.clone()),
-        notes: st.pending_update_notes.clone(),
+        notes: pending_notes,
         loader_upgraded,
         message: format!("已更新至 v{}，重启 Antigravity 生效", manifest.version),
     }

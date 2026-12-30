@@ -319,13 +319,13 @@ pub fn install_all(custom_asar: Option<&Path>, custom_client: Option<&Path>) -> 
         return report;
     }
 
-    let mut st = state::load_state();
-    st.version = client_version.clone();
-    st.loader_version = LOADER_VERSION;
-    st.pending_update_version = None;
-    st.pending_update_notes = None;
-    st.pending_loader_upgrade = false;
-    if let Err(e) = state::save_state(&st) {
+    if let Err(e) = state::update_state(|st| {
+        st.version = client_version.clone();
+        st.loader_version = LOADER_VERSION;
+        st.pending_update_version = None;
+        st.pending_update_notes = None;
+        st.pending_loader_upgrade = false;
+    }) {
         report.errors.push(e);
     }
     report.messages.push(format!(
@@ -363,9 +363,9 @@ pub fn repair_loaders_only(custom_asar: Option<&Path>) -> OperationReport {
 
     apply_loaders_to_targets(custom_asar, &fallback_code, &mut report);
 
-    let mut st = state::load_state();
-    st.loader_version = LOADER_VERSION;
-    let _ = state::save_state(&st);
+    let _ = state::update_state(|st| {
+        st.loader_version = LOADER_VERSION;
+    });
     report
 }
 

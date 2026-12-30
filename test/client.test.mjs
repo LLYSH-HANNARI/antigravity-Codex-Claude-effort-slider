@@ -1268,7 +1268,8 @@ await test("10. 模型行 √ 稳态显示、未选中行等宽占位及面板�
   const mockWin = {
     performance: { now: () => 1000 },
     matchMedia: () => ({ matches: false }),
-    requestAnimationFrame: (cb) => { cb(); return 1; }
+    requestAnimationFrame: () => 1,
+    cancelAnimationFrame: () => {}
   };
 
   // 1. 验证注入 CSS 包含 √ 稳态显示与未选中行等宽占位规则
@@ -1637,10 +1638,14 @@ function createPerfTestEnv(opts = {}) {
     MutationObserver: opts.withMO ? MockMutationObserver : undefined,
     ResizeObserver: opts.withRO ? MockResizeObserver : undefined,
     matchMedia: () => ({ matches: Boolean(opts.reducedMotion), addEventListener() {}, removeEventListener() {} }),
-    localStorage: {
-      getItem() { return settingsJson; },
-      setItem(_k, v) { settingsJson = v; }
-    },
+    localStorage: (() => {
+      const storeMap = new Map();
+      if (settingsJson != null) storeMap.set(slider.SETTINGS_KEY, settingsJson);
+      return {
+        getItem(k) { return storeMap.has(k) ? storeMap.get(k) : null; },
+        setItem(k, v) { storeMap.set(k, String(v)); }
+      };
+    })(),
     requestAnimationFrame(cb) {
       const id = rafSeq++;
       rafQueue.push({ id, cb });
@@ -2316,7 +2321,7 @@ await test("16. 复审三处修正：trigger-effort 外界改名可响应、Ctrl
   assert.ok(triggerMO, "应存在 triggerObserver");
   triggerMO.trigger([{ type: "characterData", target: effortSpan }]);
   env.flushRaf();
-  assert.equal(effortSpan.style.color, "#8b5cf6", "trigger-effort 外部变更应被捕获并重着色为 High 亮紫");
+  assert.equal(effortSpan.style.color, "#f2cf94", "trigger-effort 外部变更应被捕获并重着色为默认星穹 High 柔金");
   obs.stop();
 
   // 3. 面板重播 ces-panel-shaking 不传 subtree: true 且绝不重启 22 颗星尘动画
@@ -2587,6 +2592,9 @@ await test("17. 适配 Antigravity IDE 新版 slug 键 effortIndex（含 WeakMap
   assert.equal(rootEl.getAttribute("aria-disabled"), "false", "切换到多档模型后滑条应立即解锁");
   assert.equal(trackEl.classList.contains("is-locked"), false);
   assert.equal(rootEl.getAttribute("aria-valuemax"), "3", "Gemini 4 Neon 应展示 4 档刻度 (0..3)");
+  assert.ok(panel.querySelector('[data-ces-part="gemini-canvas"]'), "全新默认下 Gemini 4 Neon 应启用星穹画布");
+  slider.writeSettings({ geminiStyle: "codex" }, env.win);
+  obs.rescan();
   assert.equal(panel.querySelectorAll('[data-ces-part="tick"]').length, 4);
 
   obs.stop();
@@ -2729,7 +2737,7 @@ await test("18. 2.34.0 Extra High 统一缩写解析、Orchestrator Fiber 上下
   assert.equal(profActive.baseName, "Gemini 4 Neon");
   assert.equal(profActive.locked, false);
   assert.equal(profActive.isClaude, false);
-  assert.equal(profActive.theme, "codex");
+  assert.equal(profActive.theme, "gemini");
   assert.deepEqual(profActive.levels.map((l) => l.label), ["Low", "Medium", "High", "Extra"]);
   assert.equal(profActive.currentIndex, 3);
   assert.equal(profActive.currentLabel, "Extra");
@@ -2924,7 +2932,7 @@ await test("19. Orchestrator 全链路交互：主行与二级子菜单拦截、
   assert.equal(initOrchNamePart.textContent, "Gemini 4 Neon ");
   assert.equal(initOrchNamePart.style.opacity, "0.7");
   assert.equal(initOrchEffPart.textContent, "Extra");
-  assert.equal(initOrchEffPart.style.color, "#8b5cf6");
+  assert.equal(initOrchEffPart.style.color, "#f2cf94");
 
   const rootEl = panel.querySelector('[role="slider"]');
   const subtitleEl = panel.querySelector('[data-ces-part="subtitle"]');
@@ -2938,13 +2946,13 @@ await test("19. Orchestrator 全链路交互：主行与二级子菜单拦截、
   assert.equal(neonRow.item.getAttribute("data-ces-model-selected"), "false", "主列表同名 Gemini 4 Neon 不得与 Orchestrator 同时高亮");
   assert.equal(subtitleEl.textContent, "· Gemini 4 Neon");
   assert.equal(subtitleEl.style.display, "");
-  assert.equal(rootEl.getAttribute("data-theme"), "codex");
+  assert.equal(rootEl.getAttribute("data-theme"), "gemini");
   assert.equal(rootEl.getAttribute("aria-valuemax"), "3", "Neon 规划器应具备 4 档刻度 (0..3)");
   assert.equal(trigMainText.nodeValue, "Orchestrator");
   assert.equal(trigEffSpan.querySelector('[data-ces-part="trigger-orch-name"]').textContent, " Gemini 4 Neon ");
   assert.equal(trigEffSpan.querySelector('[data-ces-part="trigger-orch-name"]').style.opacity, "0.7");
   assert.equal(trigEffSpan.querySelector('[data-ces-part="trigger-orch-effort"]').textContent, "Extra");
-  assert.equal(trigEffSpan.querySelector('[data-ces-part="trigger-orch-effort"]').style.color, "#8b5cf6");
+  assert.equal(trigEffSpan.querySelector('[data-ces-part="trigger-orch-effort"]').style.color, "#f2cf94");
 
   // 4. 打开右侧二级子菜单（模拟 Portal 挂载到 body），验证装扮与点击切换 Claude Opus 5.5
   const orchSubmenu = env.makeNode("div");
@@ -2978,7 +2986,7 @@ await test("19. Orchestrator 全链路交互：主行与二级子菜单拦截、
   assert.equal(orchSubmenu.classList.contains("ces-ag-orch-submenu"), true);
   assert.equal(subNeon.row.getAttribute("data-ces-model-selected"), "true");
   assert.equal(subNeon.effS.textContent, "Extra", "二级子菜单中 Extra High 应统一显示为 Extra");
-  assert.equal(subNeon.effS.style.color, "#8b5cf6");
+  assert.equal(subNeon.effS.style.color, "#f2cf94");
   assert.equal(subClaude.effS.style.color, "#a78bfa");
 
   // 点击二级子菜单中的 Claude Opus 5.5：不关菜单、切换主题为 claude、副标题切为 · Claude Opus 5.5
@@ -3200,9 +3208,9 @@ await test("20. 鼠标直接点击轨道平滑滑行与星尘渐亮、3px 防抖
 });
 
 await test("21. 默认经典 Codex 与完整动画、Issue #1 收尾（Fiber 截断/拖动快照缓存/星尘零重排）与废弃代码清理验证", () => {
-  // 1. 默认 Gemini 风格保持经典 codex（零惊扰存量用户），默认动画为 full；老用户已存 fast 保持不被覆写
+  // 1. 全新默认 Gemini 风格为星穹 gemini，默认动画为 full；老用户已存 fast 保持不被覆写
   assert.equal(slider.SETTINGS_SCHEMA[0].key, "geminiStyle");
-  assert.equal(slider.SETTINGS_SCHEMA[0].defaultValue, "codex");
+  assert.equal(slider.SETTINGS_SCHEMA[0].defaultValue, "gemini");
   assert.equal(slider.SETTINGS_SCHEMA[1].key, "geminiThumb");
   assert.equal(slider.SETTINGS_SCHEMA[1].defaultValue, "bridge-evo");
   assert.equal(slider.SETTINGS_SCHEMA[2].key, "motion");
@@ -3210,7 +3218,7 @@ await test("21. 默认经典 Codex 与完整动画、Issue #1 收尾（Fiber 截
   assert.equal(slider.SETTINGS_SCHEMA[2].options[0].value, "full");
   assert.deepEqual(slider.schemaDefaults(), {
     v: 1,
-    geminiStyle: "codex",
+    geminiStyle: "gemini",
     geminiThumb: "bridge-evo",
     motion: "full",
     ticks: "highlight"
@@ -3388,6 +3396,7 @@ await test("21. 默认经典 Codex 与完整动画、Issue #1 收尾（Fiber 截
   panel.__reactFiber$perf = hydroFiber;
   triggerBtn.__reactFiber$perf = hydroFiber;
 
+  slider.writeSettings({ geminiStyle: "codex" }, env.win);
   const obs = slider.installAntigravityObserver({ document: env.doc, window: env.win });
   env.flushRaf();
 
@@ -4227,9 +4236,9 @@ function createMockGeminiCanvas2d(log = []) {
 }
 
 await test("27. V21「星穹」皮肤契约：默认经典 Codex 兼容、模型边界、双色盘递进色阶、7 语动态标题、右侧纯净裁剪与三款高定按钮脏检查", () => {
-  // 1. 默认配置必须保持 geminiStyle === "codex"，保护 2500+ 存量用户零惊扰
+  // 1. 全新用户默认配置为 geminiStyle === "gemini"（星穹）与 bridge-evo
   const emptyWin = { localStorage: { getItem: () => null, setItem() {} } };
-  assert.equal(slider.readSettings(emptyWin).geminiStyle, "codex");
+  assert.equal(slider.readSettings(emptyWin).geminiStyle, "gemini");
   assert.equal(slider.readSettings(emptyWin).geminiThumb, "bridge-evo");
   assert.equal(slider.isGeminiModel("Gemini Neon (High)"), true);
   assert.equal(slider.isGeminiModel("Gemini Carbon"), true);
@@ -4698,15 +4707,17 @@ await test("28. 右键 .ces-set 按需显隐星穹按钮、全面保活防误关
   assert.equal(btnArmillary.classList.contains("is-on"), true);
   assert.equal(thumbGroup.hidden, false);
 
-  // 点击「恢复默认」：复位回经典 Codex + 双子拱桥，星穹按钮组重新自动隐藏
+  // 先切回经典 Codex 验证星穹按钮组自动隐藏，再点击「恢复默认」复位回新默认星穹 + 双子拱桥
+  emitHostState({ ...hostState, geminiStyle: "codex" });
+  assert.equal(thumbGroup.hidden, true, "切回经典 Codex 后应自动隐藏星穹按钮样式");
   const resetBtn = panel.querySelectorAll(".ces-set-btn").find((b) => b.textContent === "恢复默认");
   resetBtn.dispatch("click", {});
   await Promise.resolve();
-  assert.equal(slider.readSettings(env.win).geminiStyle, "codex");
+  assert.equal(slider.readSettings(env.win).geminiStyle, "gemini");
   assert.equal(slider.readSettings(env.win).geminiThumb, "bridge-evo");
-  assert.equal(hostState.geminiStyle, "codex");
+  assert.equal(hostState.geminiStyle, "gemini");
   assert.equal(hostState.geminiThumb, "bridge-evo");
-  assert.equal(thumbGroup.hidden, true, "恢复默认切回经典 Codex 后应重新隐藏星穹按钮样式");
+  assert.equal(thumbGroup.hidden, false, "恢复默认切回星穹后应自动展开星穹按钮样式");
 
   // 点击菜单与设置面板之外的空白区域：立即关闭右键面板
   env.doc.dispatchEvent({ type: "pointerdown", target: env.body, stopPropagation() {}, preventDefault() {} });
@@ -5342,16 +5353,16 @@ await test("32. 单一桥接状态中心：关闭右键面板后远端热同步�
       setItem() { throw new Error("QuotaExceededError"); }
     }
   };
-  slider.writeSettings({ geminiStyle: "gemini", geminiThumb: "armillary-evo", motion: "fast", ticks: "dim" }, blockedWinA);
+  slider.writeSettings({ geminiStyle: "codex", geminiThumb: "armillary-evo", motion: "fast", ticks: "dim" }, blockedWinA);
   slider.writeSettings({ motion: "quick" }, quotaWinB);
   const readA = slider.readSettings(blockedWinA);
   const readB = slider.readSettings(quotaWinB);
-  assert.equal(readA.geminiStyle, "gemini", "禁用 localStorage 时应回退内存模式保留设置");
+  assert.equal(readA.geminiStyle, "codex", "禁用 localStorage 时应回退内存模式保留设置");
   assert.equal(readA.geminiThumb, "armillary-evo");
   assert.equal(readA.motion, "fast");
   assert.equal(readA.ticks, "dim");
   assert.equal(readB.motion, "quick", "localStorage.setItem 抛错时应回退内存模式保留设置");
-  assert.equal(readB.geminiStyle, "codex", "不同 window 的内存回退设置必须相互隔离");
+  assert.equal(readB.geminiStyle, "gemini", "不同 window 的内存回退设置必须相互隔离");
 
   // 6. Sidecar 代际防竞态与同代际全量拉取合并源码契约
   const sidecarHtml = fs.readFileSync(path.join(__rootDir, "lib", "sidecar-panel.html"), "utf8");
@@ -5987,6 +5998,322 @@ await test("34. 批次 3 性能对抗回归：Claude 点阵渐变复用/高光�
       "先对未入树容器 mount 再 appendChild 时，不得写入 data-paused='1' 永久冻住 Codex 星尘"
     );
     detachedMounted.unmount();
+  }
+});
+
+await test("35. 老用户「星穹」新样式右下角一次性气泡提醒：新用户静默、点击关闭永不复现、一键切换、跨端热收起与更新弹窗错峰", async () => {
+  // 1. 7 国语言文案完整覆盖校验
+  for (const loc of ["zh-CN", "zh-TW", "en", "ja", "ko", "fr", "ru"]) {
+    const dict = slider.I18N_MESSAGES[loc];
+    assert.ok(dict.legacyStyleToastTitle && dict.legacyStyleToastTitle.length > 0, `${loc} 缺失 legacyStyleToastTitle`);
+    assert.ok(dict.legacyStyleToastDesc && dict.legacyStyleToastDesc.length > 0, `${loc} 缺失 legacyStyleToastDesc`);
+    assert.ok(dict.legacyStyleToastGotIt && dict.legacyStyleToastGotIt.length > 0, `${loc} 缺失 legacyStyleToastGotIt`);
+    assert.ok(dict.legacyStyleToastSwitchNow && dict.legacyStyleToastSwitchNow.length > 0, `${loc} 缺失 legacyStyleToastSwitchNow`);
+    assert.ok(dict.legacyStyleToastCloseAria && dict.legacyStyleToastCloseAria.length > 0, `${loc} 缺失 legacyStyleToastCloseAria`);
+  }
+
+  function makeNoticeBridge(initialState) {
+    let state = Object.assign({
+      version: slider.PLUGIN_VERSION,
+      geminiStyle: "gemini",
+      legacyStyleNoticeDismissed: true,
+      geminiThumb: "bridge-evo",
+      motion: "full",
+      ticks: "highlight",
+      pendingUpdateVersion: null
+    }, initialState || {});
+    const savedPatches = [];
+    const listeners = new Set();
+    return {
+      getStateObj: () => state,
+      savedPatches,
+      emitState(nextPatch) {
+        state = Object.assign({}, state, nextPatch);
+        for (const fn of Array.from(listeners)) fn(state);
+      },
+      bridge: {
+        platform: "desktop",
+        getState() { return Promise.resolve(Object.assign({}, state)); },
+        saveConfig(patch) {
+          savedPatches.push(Object.assign({}, patch));
+          state = Object.assign({}, state, patch);
+          if (state.geminiStyle === "gemini") state.legacyStyleNoticeDismissed = true;
+          return Promise.resolve(Object.assign({}, state));
+        },
+        onStateChanged(cb) {
+          listeners.add(cb);
+          return () => listeners.delete(cb);
+        }
+      }
+    };
+  }
+
+  // 2. 全新用户（默认 gemini + legacyStyleNoticeDismissed=true）：不弹窗；后续自己切回 codex 也不弹
+  {
+    const env = createPerfTestEnv({ withMO: true, withRO: true });
+    const mock = makeNoticeBridge({ geminiStyle: "gemini", legacyStyleNoticeDismissed: true });
+    const inst = slider.installCodexEffortSlider({
+      document: env.doc,
+      window: env.win,
+      bridge: mock.bridge,
+      legacyNoticeDelayMs: 0
+    });
+    await new Promise((r) => setTimeout(r, 25));
+    assert.equal(env.doc.querySelector(".ces-legacy-style-toast"), null, "全新用户不得弹出老用户样式提醒");
+    slider.writeSettings({ geminiStyle: "codex" }, env.win);
+    mock.emitState({ geminiStyle: "codex", legacyStyleNoticeDismissed: true });
+    await new Promise((r) => setTimeout(r, 25));
+    assert.equal(env.doc.querySelector(".ces-legacy-style-toast"), null, "全新用户自行切回经典 Codex 后仍不得误弹提醒");
+    inst.stop();
+  }
+
+  // 3. 老用户仍使用经典 Codex：延迟后弹出一次；点击「知道了」关闭并写 state.json + localStorage，重启后永不再弹
+  {
+    const env = createPerfTestEnv({ withMO: true, withRO: true });
+    env.win.navigator = { language: "zh-CN", languages: ["zh-CN"] };
+    const mock = makeNoticeBridge({ geminiStyle: "codex", legacyStyleNoticeDismissed: false });
+    const inst = slider.installCodexEffortSlider({
+      document: env.doc,
+      window: env.win,
+      bridge: mock.bridge,
+      legacyNoticeDelayMs: 5
+    });
+    await new Promise((r) => setTimeout(r, 30));
+    const toast = env.doc.querySelector(".ces-legacy-style-toast");
+    assert.ok(toast, "升级后仍使用经典 Codex 的老用户应弹出右下角气泡提醒");
+    assert.equal(toast.querySelector(".ces-legacy-style-toast-star").textContent, "✦", "标题应带 ✦ 星芒点缀");
+    assert.equal(
+      toast.querySelector(".ces-legacy-style-toast-title").textContent,
+      "Gemini 推理条新增「星穹」样式",
+      "应展示中文标题"
+    );
+    const gotItBtn = toast.querySelector('[data-ces-action="legacy-notice-got-it"]');
+    assert.ok(gotItBtn, "应存在「知道了」按钮");
+    gotItBtn.dispatch("click", { stopPropagation() {} });
+    await new Promise((r) => setTimeout(r, 15));
+    assert.equal(env.doc.querySelector(".ces-legacy-style-toast"), null, "点击「知道了」应立即关闭气泡");
+    assert.equal(mock.getStateObj().legacyStyleNoticeDismissed, true, "关闭后应持久化 legacyStyleNoticeDismissed=true");
+    assert.equal(mock.getStateObj().geminiStyle, "codex", "点击「知道了」应保持原经典样式不变");
+    assert.ok(
+      JSON.parse(env.win.localStorage.getItem(slider.NOTICE_KEY)).legacyGeminiStyleDismissed === true,
+      "关闭后应同步写入本地 localStorage 兜底标记"
+    );
+    inst.stop();
+
+    // 重启窗口再次安装：即使远端未更新字段，也绝不重复提醒
+    const inst2 = slider.installCodexEffortSlider({
+      document: env.doc,
+      window: env.win,
+      bridge: mock.bridge,
+      legacyNoticeDelayMs: 0
+    });
+    await new Promise((r) => setTimeout(r, 25));
+    assert.equal(env.doc.querySelector(".ces-legacy-style-toast"), null, "关闭后再次启动绝不应重复提醒");
+    inst2.stop();
+  }
+
+  // 4. 点击「立即切换」：立刻切到星穹并单次 saveConfig 落盘，不触发重复写盘
+  {
+    const env = createPerfTestEnv({ withMO: true, withRO: true });
+    const mock = makeNoticeBridge({ geminiStyle: "codex", legacyStyleNoticeDismissed: false });
+    const inst = slider.installCodexEffortSlider({
+      document: env.doc,
+      window: env.win,
+      bridge: mock.bridge,
+      legacyNoticeDelayMs: 0
+    });
+    await new Promise((r) => setTimeout(r, 25));
+    const toast = env.doc.querySelector(".ces-legacy-style-toast");
+    assert.ok(toast, "应弹出老用户提醒气泡");
+    const switchBtn = toast.querySelector('[data-ces-action="legacy-notice-switch"]');
+    assert.ok(switchBtn, "应存在「立即切换」主按钮");
+    switchBtn.dispatch("click", { stopPropagation() {} });
+    await new Promise((r) => setTimeout(r, 20));
+    assert.equal(env.doc.querySelector(".ces-legacy-style-toast"), null, "点击「立即切换」应立即关闭气泡");
+    assert.equal(slider.readSettings(env.win).geminiStyle, "gemini", "点击「立即切换」应立即更新本地样式为星穹");
+    assert.equal(mock.getStateObj().geminiStyle, "gemini", "应同步写入宿主 state.json 为星穹");
+    assert.equal(mock.getStateObj().legacyStyleNoticeDismissed, true, "一键切换后应同步标记提醒已关闭");
+    assert.equal(mock.savedPatches.length, 1, "点击「立即切换」应仅发起一次 saveConfig 避免重复落盘");
+    inst.stop();
+  }
+
+  // 5. 跨端热同步收起：在气泡展示期间，另一端（IDE / Sidecar）关闭提醒或切到星穹时本端自动收起
+  {
+    const env = createPerfTestEnv({ withMO: true, withRO: true });
+    const mock = makeNoticeBridge({ geminiStyle: "codex", legacyStyleNoticeDismissed: false });
+    const inst = slider.installCodexEffortSlider({
+      document: env.doc,
+      window: env.win,
+      bridge: mock.bridge,
+      legacyNoticeDelayMs: 0
+    });
+    await new Promise((r) => setTimeout(r, 25));
+    assert.ok(env.doc.querySelector(".ces-legacy-style-toast"), "气泡应正在显示");
+    mock.emitState({ legacyStyleNoticeDismissed: true });
+    assert.equal(env.doc.querySelector(".ces-legacy-style-toast"), null, "收到另一端关闭同步推送时应自动收起当前气泡");
+    inst.stop();
+  }
+
+  // 6. 与更新就绪 Toast 错峰不重叠：有待生效更新弹窗时让位，更新弹窗关闭后再展示老用户样式提醒
+  {
+    const env = createPerfTestEnv({ withMO: true, withRO: true });
+    const mock = makeNoticeBridge({
+      geminiStyle: "codex",
+      legacyStyleNoticeDismissed: false,
+      pendingUpdateVersion: "9.9.9"
+    });
+    const inst = slider.installCodexEffortSlider({
+      document: env.doc,
+      window: env.win,
+      bridge: mock.bridge,
+      legacyNoticeDelayMs: 5
+    });
+    await new Promise((r) => setTimeout(r, 30));
+    const updateToast = env.doc.querySelector(".ces-update-toast");
+    assert.ok(updateToast, "有新版本时应优先展示更新就绪 Toast");
+    assert.equal(env.doc.querySelector(".ces-legacy-style-toast"), null, "更新弹窗展示期间不应重叠弹出老用户样式气泡");
+
+    // 点击更新弹窗「稍后」关闭后，老用户样式提醒自动补位弹出
+    const laterBtn = updateToast.querySelector(".ces-update-toast-btn");
+    laterBtn.dispatch("click", { stopPropagation() {} });
+    await new Promise((r) => setTimeout(r, 30));
+    assert.ok(env.doc.querySelector(".ces-legacy-style-toast"), "更新弹窗关闭后应顺延弹出老用户样式提醒");
+    inst.stop();
+  }
+
+  // 7. 无宿主 bridge（独立观星台预览页）：不弹老用户迁移提醒
+  {
+    const env = createPerfTestEnv({ withMO: true, withRO: true });
+    const inst = slider.installCodexEffortSlider({
+      document: env.doc,
+      window: env.win,
+      legacyNoticeDelayMs: 0
+    });
+    await new Promise((r) => setTimeout(r, 25));
+    assert.equal(env.doc.querySelector(".ces-legacy-style-toast"), null, "独立预览页无宿主 bridge 时不应弹出迁移提醒");
+    inst.stop();
+  }
+
+  // 8. [红蓝对抗 P0-1] 旧版 Loader v6 返回缺失 legacyStyleNoticeDismissed (undefined) 时严格不弹窗，杜绝反复弹窗
+  {
+    const env = createPerfTestEnv({ withMO: true, withRO: true });
+    const mock = makeNoticeBridge({ geminiStyle: "codex" });
+    delete mock.getStateObj().legacyStyleNoticeDismissed;
+    const inst = slider.installCodexEffortSlider({
+      document: env.doc,
+      window: env.win,
+      bridge: mock.bridge,
+      legacyNoticeDelayMs: 0
+    });
+    await new Promise((r) => setTimeout(r, 25));
+    assert.equal(
+      env.doc.querySelector(".ces-legacy-style-toast"),
+      null,
+      "旧 Loader v6 未携带 legacyStyleNoticeDismissed(undefined) 时不得弹出提醒"
+    );
+    inst.stop();
+  }
+
+  // 9. [红蓝对抗 P1-4] 空 localStorage 下修改无关设置(motion)仅发送增量字段，不得拿默认 gemini 覆盖老用户 codex
+  {
+    const env = createPerfTestEnv({ withMO: true, withRO: true });
+    let resolveBoot = null;
+    const savedPatches = [];
+    const bootBridge = {
+      platform: "ide",
+      getState() {
+        return new Promise((r) => { resolveBoot = r; });
+      },
+      saveConfig(patch) {
+        savedPatches.push(Object.assign({}, patch));
+        return Promise.resolve({
+          geminiStyle: "codex",
+          legacyStyleNoticeDismissed: false,
+          geminiThumb: "bridge-evo",
+          motion: patch.motion || "full",
+          ticks: "highlight"
+        });
+      },
+      onStateChanged() { return () => {}; }
+    };
+    const inst = slider.installCodexEffortSlider({
+      document: env.doc,
+      window: env.win,
+      bridge: bootBridge,
+      legacyNoticeDelayMs: 0
+    });
+    slider.writeSettings({ motion: "fast" }, env.win);
+    await new Promise((r) => setTimeout(r, 20));
+    assert.equal(savedPatches.length, 1);
+    assert.deepEqual(savedPatches[0], { motion: "fast" }, "修改 motion 不应夹带本地默认 geminiStyle 覆写远端");
+    assert.equal(env.win.localStorage.getItem(slider.NOTICE_KEY), null, "修改 motion 不得错误毒化本地提醒关闭标记");
+    resolveBoot({ geminiStyle: "codex", legacyStyleNoticeDismissed: false, motion: "fast", ticks: "highlight" });
+    await new Promise((r) => setTimeout(r, 25));
+    assert.ok(env.doc.querySelector(".ces-legacy-style-toast"), "修改无关设置后老用户仍应正常收到一次性星穹提醒");
+    inst.stop();
+  }
+
+  // 10. [红蓝对抗 P1-5] 瞬态读盘回退默认值 (__isFallbackDefault=true) 不得毒化 localStorage，真实状态到达后仍正常弹出
+  {
+    const env = createPerfTestEnv({ withMO: true, withRO: true });
+    const mock = makeNoticeBridge({
+      geminiStyle: "gemini",
+      legacyStyleNoticeDismissed: true,
+      __isFallbackDefault: true
+    });
+    const inst = slider.installCodexEffortSlider({
+      document: env.doc,
+      window: env.win,
+      bridge: mock.bridge,
+      legacyNoticeDelayMs: 0
+    });
+    await new Promise((r) => setTimeout(r, 20));
+    assert.equal(env.win.localStorage.getItem(slider.NOTICE_KEY), null, "回退默认状态不得毒化 localStorage 提醒关闭标记");
+    mock.emitState({ geminiStyle: "codex", legacyStyleNoticeDismissed: false, __isFallbackDefault: false });
+    await new Promise((r) => setTimeout(r, 25));
+    assert.ok(env.doc.querySelector(".ces-legacy-style-toast"), "真实磁盘状态到达后老用户应正常收到提醒");
+    inst.stop();
+  }
+
+  // 11. [红蓝对抗 P0-3 & P2-7] CSS 防模态框死锁(pointer-events)/窄栏适配(max-width)/右下角避让(72px) + 隐藏页延后 + 重复调用防泄漏
+  {
+    const env = createPerfTestEnv({ withMO: true, withRO: true });
+    const styleEl = slider.installStyles(env.doc);
+    assert.ok(styleEl.textContent.includes("bottom: 72px;"), "老用户提醒气泡应适度抬高至 bottom: 72px 避开输入框发送按钮");
+    assert.ok(styleEl.textContent.includes("max-width: calc(100vw - 24px);"), "气泡应具备窄栏自适应 max-width 防左溢");
+    assert.ok(styleEl.textContent.includes("pointer-events: auto !important;"), "气泡必须声明 pointer-events: auto !important 防 Radix 模态框锁死点击");
+
+    // 隐藏窗口不提前挂载气泡，切回前台后正常弹出
+    env.doc.hidden = true;
+    env.doc.visibilityState = "hidden";
+    const mock = makeNoticeBridge({ geminiStyle: "codex", legacyStyleNoticeDismissed: false });
+    const inst = slider.installCodexEffortSlider({
+      document: env.doc,
+      window: env.win,
+      bridge: mock.bridge,
+      legacyNoticeDelayMs: 0
+    });
+    await new Promise((r) => setTimeout(r, 25));
+    assert.equal(env.doc.querySelector(".ces-legacy-style-toast"), null, "后台隐藏窗口不应提前挂载提醒气泡");
+    env.doc.hidden = false;
+    env.doc.visibilityState = "visible";
+    env.doc.dispatchEvent({ type: "visibilitychange" });
+    await new Promise((r) => setTimeout(r, 25));
+    assert.ok(env.doc.querySelector(".ces-legacy-style-toast"), "窗口切回前台可见后应自动补弹提醒气泡");
+
+    // 重复调用 showLegacyStyleNoticeToast 必须通过 prev.__cesClose() 清理前一个实例
+    const firstToast = env.doc.querySelector(".ces-legacy-style-toast");
+    assert.equal(typeof firstToast.__cesClose, "function", "气泡节点应挂载 __cesClose 清理句柄");
+    let firstClosed = false;
+    const origClose = firstToast.__cesClose;
+    firstToast.__cesClose = () => {
+      firstClosed = true;
+      return origClose();
+    };
+    const closeSecond = slider.showLegacyStyleNoticeToast({ document: env.doc, window: env.win });
+    assert.equal(firstClosed, true, "重入 showLegacyStyleNoticeToast 必须调用前一个实例的 __cesClose 防止监听泄漏");
+    closeSecond();
+    inst.stop();
   }
 });
 

@@ -26,10 +26,14 @@ pub fn handle_session_start() -> String {
         // 官方更新冲掉了引导器：后台异步自动修复
         let _ = patcher::spawn_detached_self(&["repair", "--from-hook"]);
 
-        let mut st = state::load_state();
-        if st.last_repaired_fingerprint.as_deref() != Some(fingerprint.as_str()) {
-            st.last_repaired_fingerprint = Some(fingerprint);
-            let _ = state::save_state(&st);
+        let mut should_notify_card = false;
+        let _ = state::update_state(|st| {
+            if st.last_repaired_fingerprint.as_deref() != Some(fingerprint.as_str()) {
+                st.last_repaired_fingerprint = Some(fingerprint.clone());
+                should_notify_card = true;
+            }
+        });
+        if should_notify_card {
 
             let msg = concat!(
                 "> **推理等级滑条提示**：检测到 Antigravity 已更新，系统已自动在后台为您重新注入滑条补丁。",

@@ -711,8 +711,8 @@ fn test_pending_update_cleanup_in_loader_sidecar_and_post_update_handoff() {
 
     let _guard = ENV_LOCK.lock().unwrap();
 
-    // 1. Desktop & IDE Loader v6 补丁均应包含 clearPendingUpdate 与启动/重启清理闭环
-    assert_eq!(LOADER_VERSION, 6);
+    // 1. Desktop & IDE Loader v7 补丁均应包含 clearPendingUpdate 与启动/重启清理闭环
+    assert_eq!(LOADER_VERSION, 7);
     let desktop_main = loader::build_desktop_main_patch(Path::new("C:/tmp/plugin"), "console.log(1);");
     assert_eq!(loader::parse_loader_version(&desktop_main), Some(LOADER_VERSION));
     assert!(desktop_main.contains("cfg.clearPendingUpdate"));
@@ -780,7 +780,7 @@ fn test_pending_update_cleanup_in_loader_sidecar_and_post_update_handoff() {
 
 #[test]
 fn test_legacy_state_compat_and_gemini_loader_whitelist() {
-    // 1. 旧版 state.json（缺失 geminiStyle / geminiThumb）反序列化必须向后兼容并回退默认 codex / bridge-evo
+    // 1. 旧版 state.json（缺失 geminiStyle / legacyStyleNoticeDismissed）经 parse_state_json 迁移必须保留 codex 且待提醒一次
     let legacy_json = r#"{
       "version": "1.5.2",
       "loaderVersion": 4,
@@ -791,28 +791,70 @@ fn test_legacy_state_compat_and_gemini_loader_whitelist() {
       "mirrorPrefix": "",
       "lastCheckAt": 1700000000
     }"#;
-    let parsed: state::PluginState = serde_json::from_str(legacy_json).unwrap();
-    let normalized = state::normalize_state(parsed);
-    assert_eq!(normalized.gemini_style, "codex");
-    assert_eq!(normalized.gemini_thumb, "bridge-evo");
-    assert_eq!(normalized.motion, "full");
-    assert_eq!(normalized.ticks, "highlight");
+    let migrated = state::parse_state_json(legacy_json);
+    assert_eq!(migrated.gemini_style, "codex");
+    assert_eq!(migrated.legacy_style_notice_dismissed, false);
+    assert_eq!(migrated.gemini_thumb, "bridge-evo");
+    assert_eq!(migrated.motion, "full");
+    assert_eq!(migrated.ticks, "highlight");
 
-    // 2. 非法枚举值归一化回退至安全默认值
+    // 1b. 旧版 state.json 已明确使用 codex：保留 codex 并待提醒一次
+    let legacy_codex_json = r#"{
+      "version": "1.6.0",
+      "loaderVersion": 6,
+      "geminiStyle": "codex",
+      "geminiThumb": "bridge-evo",
+      "motion": "full",
+      "ticks": "highlight",
+      "autoUpdate": true,
+      "checkIntervalHours": 12,
+      "mirrorPrefix": "",
+      "lastCheckAt": 1700000000
+    }"#;
+    let migrated_codex = state::parse_state_json(legacy_codex_json);
+    assert_eq!(migrated_codex.gemini_style, "codex");
+    assert_eq!(migrated_codex.legacy_style_notice_dismissed, false);
+
+    // 1c. 旧版 state.json 已主动切到 gemini：保持 gemini 且不提醒（dismissed = true）
+    let legacy_gemini_json = r#"{
+      "version": "1.6.0",
+      "loaderVersion": 6,
+      "geminiStyle": "gemini",
+      "geminiThumb": "armillary-evo",
+      "motion": "full",
+      "ticks": "highlight",
+      "autoUpdate": true,
+      "checkIntervalHours": 12,
+      "mirrorPrefix": "",
+      "lastCheckAt": 1700000000
+    }"#;
+    let migrated_gemini = state::parse_state_json(legacy_gemini_json);
+    assert_eq!(migrated_gemini.gemini_style, "gemini");
+    assert_eq!(migrated_gemini.legacy_style_notice_dismissed, true);
+
+    // 1d. 全新安装默认状态为 gemini + legacy_style_notice_dismissed = true
+    let fresh = state::PluginState::default();
+    assert_eq!(fresh.gemini_style, "gemini");
+    assert_eq!(fresh.legacy_style_notice_dismissed, true);
+
+    // 2. 非法枚举值归一化回退至安全默认值（新默认 gemini）
+    assert_eq!(state::normalize_gemini_style("codex"), "codex");
     assert_eq!(state::normalize_gemini_style("gemini"), "gemini");
-    assert_eq!(state::normalize_gemini_style("unknown"), "codex");
+    assert_eq!(state::normalize_gemini_style("unknown"), "gemini");
     assert_eq!(state::normalize_gemini_thumb("armillary-evo"), "armillary-evo");
     assert_eq!(state::normalize_gemini_thumb("astrolabe-evo"), "astrolabe-evo");
     assert_eq!(state::normalize_gemini_thumb("invalid"), "bridge-evo");
 
-    // 3. Desktop 与 IDE 两个 Loader 补丁均应包含 geminiStyle / geminiThumb 白名单、指纹广播键及低频兜底/安全清理逻辑
+    // 3. Desktop 与 IDE 两个 Loader 补丁均应包含 geminiStyle / legacyStyleNoticeDismissed / geminiThumb 白名单、指纹广播键及安全清理逻辑
     let desktop_main = loader::build_desktop_main_patch(Path::new("C:/tmp/plugin"), "console.log(1);");
     let ide_ext = loader::build_ide_extension_patch(Path::new("C:/tmp/plugin"), "console.log(1);", "Jx");
     for patch in [&desktop_main, &ide_ext] {
         assert!(patch.contains("cfg.geminiStyle === 'codex' || cfg.geminiStyle === 'gemini'"));
+        assert!(patch.contains("typeof cfg.legacyStyleNoticeDismissed === 'boolean'"));
         assert!(patch.contains("cfg.geminiThumb === 'bridge-evo' || cfg.geminiThumb === 'armillary-evo' || cfg.geminiThumb === 'astrolabe-evo'"));
-        assert!(patch.contains("gs: s.geminiStyle, gt: s.geminiThumb"));
-        assert!(patch.contains("rawObj.geminiStyle = 'codex';"));
+        assert!(patch.contains("gs: s.geminiStyle, ns: Boolean(s.legacyStyleNoticeDismissed), gt: s.geminiThumb"));
+        assert!(patch.contains("rawObj.geminiStyle = 'gemini';"));
+        assert!(patch.contains("rawObj.legacyStyleNoticeDismissed = true;"));
         assert!(patch.contains("rawObj.geminiThumb = 'bridge-evo';"));
         assert!(patch.contains("fs.statSync("));
     }
@@ -917,41 +959,41 @@ fn test_sidecar_lite_state_batch_asar_and_concurrent_atomic_state_updates() {
 
 #[test]
 fn test_loader_v6_desktop_broadcast_and_shared_preload_dispatcher() {
-    assert_eq!(LOADER_VERSION, 6);
+    assert_eq!(LOADER_VERSION, 7);
 
     let desktop_main = loader::build_desktop_main_patch(Path::new("C:/tmp/plugin"), "console.log(1);");
-    assert_eq!(loader::parse_loader_version(&desktop_main), Some(6));
+    assert_eq!(loader::parse_loader_version(&desktop_main), Some(7));
     assert!(
         desktop_main.contains("webContents.getAllWebContents()"),
-        "Loader v6 Desktop main.js 必须覆盖 webContents.getAllWebContents() 以投递 WebContentsView/webview"
+        "Loader v7 Desktop main.js 必须覆盖 webContents.getAllWebContents() 以投递 WebContentsView/webview"
     );
     assert!(
         desktop_main.contains("framesInSubtree"),
-        "Loader v6 Desktop main.js 必须遍历 mainFrame.framesInSubtree 以覆盖子帧"
+        "Loader v7 Desktop main.js 必须遍历 mainFrame.framesInSubtree 以覆盖子帧"
     );
     assert!(
         desktop_main.contains("readStateFromDisk()"),
-        "Loader v6 Desktop main.js 必须具备瞬态读盘保护，避免原子替换窗口误广播默认值"
+        "Loader v7 Desktop main.js 必须具备瞬态读盘保护，避免原子替换窗口误广播默认值"
     );
     assert!(
         desktop_main.contains("stStat.ctimeMs"),
-        "Loader v6 Desktop main.js 文件指纹应包含 ctimeMs 应对 Windows 原子替换"
+        "Loader v7 Desktop main.js 文件指纹应包含 ctimeMs 应对 Windows 原子替换"
     );
     assert!(
         desktop_main.contains("checkSignalsAndState(true, true)")
             && desktop_main.contains("!fromRetry && !transientRetryTimer"),
-        "Loader v6 Desktop main.js 瞬态读盘重试必须限定单次（fromRetry），严禁异常 state.json 触发 120ms 无限自旋"
+        "Loader v7 Desktop main.js 瞬态读盘重试必须限定单次（fromRetry），严禁异常 state.json 触发 120ms 无限自旋"
     );
     assert!(
         desktop_main.contains("clearTransientRetry()"),
-        "Loader v6 Desktop main.js 读成功或信号早退时应清理挂起的 transientRetryTimer"
+        "Loader v7 Desktop main.js 读成功或信号早退时应清理挂起的 transientRetryTimer"
     );
 
     let desktop_preload = loader::build_desktop_preload_patch();
-    assert_eq!(loader::parse_loader_version(&desktop_preload), Some(6));
+    assert_eq!(loader::parse_loader_version(&desktop_preload), Some(7));
     assert!(
         desktop_preload.contains("__agChannelSubscribers"),
-        "Loader v6 Desktop preload.js 必须使用模块级共享 IPC 分发器隔离多订阅生命周期"
+        "Loader v7 Desktop preload.js 必须使用模块级共享 IPC 分发器隔离多订阅生命周期"
     );
     assert!(
         desktop_preload.contains("__agSubscribeChannel('codex-slider:state-changed'"),
@@ -963,7 +1005,120 @@ fn test_loader_v6_desktop_broadcast_and_shared_preload_dispatcher() {
     );
 
     let ide_ext = loader::build_ide_extension_patch(Path::new("C:/tmp/plugin"), "console.log(1);", "Jx");
-    assert_eq!(loader::parse_loader_version(&ide_ext), Some(6));
+    assert_eq!(loader::parse_loader_version(&ide_ext), Some(7));
     assert!(ide_ext.contains("readStateFromDisk()"));
     assert!(ide_ext.contains("stStat.ctimeMs"));
+}
+
+#[test]
+fn test_fresh_install_vs_legacy_upgrade_notice_lifecycle() {
+    let _guard = ENV_LOCK.lock().unwrap_or_else(|e| e.into_inner());
+    let tmp = make_temp_dir("legacy-notice-e2e");
+
+    // 1. 全新安装：无 state.json 时落盘 geminiStyle=gemini 且 legacyStyleNoticeDismissed=true
+    let fresh_root = tmp.join("fresh-plugin");
+    let fresh_state_path = fresh_root.join("state.json");
+    let fresh_loaded = state::load_state_from(&fresh_state_path);
+    assert_eq!(fresh_loaded.gemini_style, "gemini");
+    assert_eq!(fresh_loaded.legacy_style_notice_dismissed, true);
+    state::save_state_to(&fresh_state_path, &fresh_loaded).unwrap();
+    // 新用户日后手动切回 codex，仍保持 dismissed=true 不误弹老用户提醒
+    let after_switch = state::update_state_at(&fresh_state_path, |st| {
+        st.gemini_style = "codex".to_string();
+    })
+    .unwrap();
+    assert_eq!(after_switch.gemini_style, "codex");
+    assert_eq!(after_switch.legacy_style_notice_dismissed, true);
+
+    // 2. 老用户升级：磁盘已有旧版 codex state.json -> 读取后保留 codex 且 dismissed=false -> 切到 gemini 自动收口 dismissed=true
+    let legacy_root = tmp.join("legacy-plugin");
+    fs::create_dir_all(&legacy_root).unwrap();
+    let legacy_state_path = legacy_root.join("state.json");
+    fs::write(
+        &legacy_state_path,
+        r#"{
+          "version": "1.6.0",
+          "loaderVersion": 6,
+          "geminiStyle": "codex",
+          "geminiThumb": "bridge-evo",
+          "motion": "full",
+          "ticks": "highlight",
+          "autoUpdate": true,
+          "checkIntervalHours": 12,
+          "mirrorPrefix": "",
+          "lastCheckAt": 1700000000
+        }"#,
+    )
+    .unwrap();
+    let upgraded = state::load_state_from(&legacy_state_path);
+    assert_eq!(upgraded.gemini_style, "codex");
+    assert_eq!(upgraded.legacy_style_notice_dismissed, false);
+    state::save_state_to(&legacy_state_path, &upgraded).unwrap();
+
+    // 模拟老用户点击关闭（仅写 dismissed=true，保留 codex）
+    let after_dismiss = state::update_state_at(&legacy_state_path, |st| {
+        st.legacy_style_notice_dismissed = true;
+    })
+    .unwrap();
+    assert_eq!(after_dismiss.gemini_style, "codex");
+    assert_eq!(after_dismiss.legacy_style_notice_dismissed, true);
+
+    // 再模拟未关闭的老用户直接切到星穹 -> normalize_state 自动收口 dismissed=true
+    fs::write(
+        &legacy_state_path,
+        r#"{
+          "version": "1.6.0",
+          "loaderVersion": 6,
+          "geminiStyle": "codex",
+          "autoUpdate": true,
+          "mirrorPrefix": "",
+          "lastCheckAt": 0
+        }"#,
+    )
+    .unwrap();
+    let switched = state::update_state_at(&legacy_state_path, |st| {
+        st.gemini_style = "gemini".to_string();
+    })
+    .unwrap();
+    assert_eq!(switched.gemini_style, "gemini");
+    assert_eq!(switched.legacy_style_notice_dismissed, true);
+
+    // 3. [红蓝对抗] 未知扩展字段透传（防未来旧版 Sidecar 剥离高版本新增字段）
+    let future_state_path = tmp.join("future-state.json");
+    fs::write(
+        &future_state_path,
+        r#"{
+          "version": "2.0.0",
+          "loaderVersion": 7,
+          "geminiStyle": "codex",
+          "legacyStyleNoticeDismissed": true,
+          "futureExperimentalFlag": "keep-me",
+          "autoUpdate": true,
+          "mirrorPrefix": "",
+          "lastCheckAt": 0
+        }"#,
+    )
+    .unwrap();
+    let _ = state::update_state_at(&future_state_path, |st| {
+        st.last_check_at = 123456;
+    })
+    .unwrap();
+    let saved_raw = fs::read_to_string(&future_state_path).unwrap();
+    assert!(
+        saved_raw.contains("\"futureExperimentalFlag\": \"keep-me\""),
+        "update_state_at 不得剥离 state.json 中的未知扩展字段"
+    );
+
+    // 4. [红蓝对抗] Desktop & IDE Loader v7 瞬态读盘保护、fallback 标记与进程唯一临时文件名契约
+    let desktop_main = loader::build_desktop_main_patch(Path::new("C:/tmp/plugin"), "console.log(1);");
+    let ide_ext = loader::build_ide_extension_patch(Path::new("C:/tmp/plugin"), "console.log(1);", "Jx");
+    for patch in [&desktop_main, &ide_ext] {
+        assert!(patch.contains("__isFallbackDefault: true"));
+        assert!(patch.contains("readRawStateJsonRetry"));
+        assert!(patch.contains("writeStatePatchSafe skipped: transient read failure on existing state.json"));
+        assert!(patch.contains("process.pid + '.' + Date.now()"));
+        assert!(!patch.contains("const tmpPath = statePath + '.tmp';"));
+    }
+
+    let _ = fs::remove_dir_all(&tmp);
 }

@@ -255,7 +255,8 @@ pub fn build_desktop_main_patch(plugin_root: &Path, fallback_client_js: &str) ->
       return {{
         version: '{pkg_ver}',
         loaderVersion: {ver},
-        geminiStyle: 'codex',
+        geminiStyle: 'gemini',
+        legacyStyleNoticeDismissed: true,
         geminiThumb: 'bridge-evo',
         motion: 'full',
         ticks: 'highlight',
@@ -267,16 +268,39 @@ pub fn build_desktop_main_patch(plugin_root: &Path, fallback_client_js: &str) ->
         pendingUpdateNotes: null,
         pendingLoaderUpgrade: false,
         platform: 'desktop',
-        canRelaunch: true
+        canRelaunch: true,
+        __isFallbackDefault: true
       }};
+    }}
+
+    function readRawStateJsonRetry(statePath) {{
+      for (let attempt = 0; attempt < 3; attempt += 1) {{
+        try {{
+          const raw = fs.readFileSync(statePath, 'utf8');
+          const parsed = JSON.parse(raw);
+          if (parsed && typeof parsed === 'object' && !Array.isArray(parsed)) {{
+            return parsed;
+          }}
+          return null;
+        }} catch {{}}
+      }}
+      return null;
     }}
 
     function readStateFromDisk() {{
       try {{
-        const raw = fs.readFileSync(getStatePath(), 'utf8');
-        const parsed = JSON.parse(raw);
-        if (!parsed || typeof parsed !== 'object') return null;
-        const geminiStyle = parsed.geminiStyle === 'gemini' ? 'gemini' : 'codex';
+        const parsed = readRawStateJsonRetry(getStatePath());
+        if (!parsed) return null;
+        const hasNoticeFlag = typeof parsed.legacyStyleNoticeDismissed === 'boolean';
+        let geminiStyle;
+        let legacyStyleNoticeDismissed;
+        if (!hasNoticeFlag) {{
+          geminiStyle = parsed.geminiStyle === 'gemini' ? 'gemini' : 'codex';
+          legacyStyleNoticeDismissed = geminiStyle === 'gemini';
+        }} else {{
+          geminiStyle = parsed.geminiStyle === 'codex' ? 'codex' : 'gemini';
+          legacyStyleNoticeDismissed = geminiStyle === 'gemini' ? true : Boolean(parsed.legacyStyleNoticeDismissed);
+        }}
         const geminiThumb = (parsed.geminiThumb === 'armillary-evo' || parsed.geminiThumb === 'astrolabe-evo') ? parsed.geminiThumb : 'bridge-evo';
         const motion = (parsed.motion === 'fast' || parsed.motion === 'quick') ? parsed.motion : 'full';
         const ticks = (parsed.ticks === 'dim' || parsed.ticks === 'hidden') ? parsed.ticks : 'highlight';
@@ -284,6 +308,7 @@ pub fn build_desktop_main_patch(plugin_root: &Path, fallback_client_js: &str) ->
           version: parsed.version || '{pkg_ver}',
           loaderVersion: parsed.loaderVersion || {ver},
           geminiStyle,
+          legacyStyleNoticeDismissed,
           geminiThumb,
           motion,
           ticks,
@@ -350,7 +375,7 @@ pub fn build_desktop_main_patch(plugin_root: &Path, fallback_client_js: &str) ->
 
     function broadcastStateChanged(st) {{
       const s = st || readStateSafe();
-      const fp = JSON.stringify({{ gs: s.geminiStyle, gt: s.geminiThumb, m: s.motion, t: s.ticks, a: s.autoUpdate, r: s.mirrorPrefix, l: s.lastCheckAt, p: s.pendingUpdateVersion, v: s.version }});
+      const fp = JSON.stringify({{ gs: s.geminiStyle, ns: Boolean(s.legacyStyleNoticeDismissed), gt: s.geminiThumb, m: s.motion, t: s.ticks, a: s.autoUpdate, r: s.mirrorPrefix, l: s.lastCheckAt, p: s.pendingUpdateVersion, v: s.version }});
       if (fp === lastBroadcastStateJson) return;
       lastBroadcastStateJson = fp;
       broadcastToAllWindows('codex-slider:state-changed', s);
@@ -361,14 +386,25 @@ pub fn build_desktop_main_patch(plugin_root: &Path, fallback_client_js: &str) ->
         const statePath = getStatePath();
         const dir = path.dirname(statePath);
         if (!fs.existsSync(dir)) fs.mkdirSync(dir, {{ recursive: true }});
-        let rawObj = {{}};
-        try {{
-          rawObj = JSON.parse(fs.readFileSync(statePath, 'utf8'));
-        }} catch {{
+        let rawObj = null;
+        if (fs.existsSync(statePath)) {{
+          rawObj = readRawStateJsonRetry(statePath);
+          if (!rawObj) {{
+            // 文件已存在但处于瞬态替换锁/解析异常，严禁用默认星穹配置整盘覆盖存量 state.json
+            console.error('[CodexSlider] writeStatePatchSafe skipped: transient read failure on existing state.json');
+            return readStateSafe();
+          }}
+          if (typeof rawObj.legacyStyleNoticeDismissed !== 'boolean') {{
+            const legacyStyle = rawObj.geminiStyle === 'gemini' ? 'gemini' : 'codex';
+            rawObj.geminiStyle = legacyStyle;
+            rawObj.legacyStyleNoticeDismissed = legacyStyle === 'gemini';
+          }}
+        }} else {{
           rawObj = {{
             version: '{pkg_ver}',
             loaderVersion: {ver},
-            geminiStyle: 'codex',
+            geminiStyle: 'gemini',
+            legacyStyleNoticeDismissed: true,
             geminiThumb: 'bridge-evo',
             motion: 'full',
             ticks: 'highlight',
@@ -383,13 +419,20 @@ pub fn build_desktop_main_patch(plugin_root: &Path, fallback_client_js: &str) ->
         }}
         if (cfg && typeof cfg === 'object') {{
           if (cfg.resetAppearance) {{
-            rawObj.geminiStyle = 'codex';
+            rawObj.geminiStyle = 'gemini';
+            rawObj.legacyStyleNoticeDismissed = true;
             rawObj.geminiThumb = 'bridge-evo';
             rawObj.motion = 'full';
             rawObj.ticks = 'highlight';
           }}
           if (cfg.geminiStyle === 'codex' || cfg.geminiStyle === 'gemini') {{
             rawObj.geminiStyle = cfg.geminiStyle;
+            if (cfg.geminiStyle === 'gemini') {{
+              rawObj.legacyStyleNoticeDismissed = true;
+            }}
+          }}
+          if (typeof cfg.legacyStyleNoticeDismissed === 'boolean') {{
+            rawObj.legacyStyleNoticeDismissed = rawObj.geminiStyle === 'gemini' ? true : cfg.legacyStyleNoticeDismissed;
           }}
           if (cfg.geminiThumb === 'bridge-evo' || cfg.geminiThumb === 'armillary-evo' || cfg.geminiThumb === 'astrolabe-evo') {{
             rawObj.geminiThumb = cfg.geminiThumb;
@@ -413,7 +456,7 @@ pub fn build_desktop_main_patch(plugin_root: &Path, fallback_client_js: &str) ->
           }}
         }}
         const nextText = JSON.stringify(rawObj, null, 2) + '\n';
-        const tmpPath = statePath + '.tmp';
+        const tmpPath = statePath + '.' + process.pid + '.' + Date.now() + '.' + Math.random().toString(36).slice(2, 8) + '.tmp';
         fs.writeFileSync(tmpPath, nextText, 'utf8');
         try {{
           fs.renameSync(tmpPath, statePath);
@@ -830,7 +873,8 @@ pub fn build_ide_extension_patch(
       return {{
         version: '{pkg_ver}',
         loaderVersion: {ver},
-        geminiStyle: 'codex',
+        geminiStyle: 'gemini',
+        legacyStyleNoticeDismissed: true,
         geminiThumb: 'bridge-evo',
         motion: 'full',
         ticks: 'highlight',
@@ -841,16 +885,40 @@ pub fn build_ide_extension_patch(
         pendingUpdateVersion: null,
         pendingUpdateNotes: null,
         platform: 'ide',
-        canRelaunch: true
+        canRelaunch: true,
+        __isFallbackDefault: true
       }};
+    }}
+
+    function readRawStateJsonRetry(statePath) {{
+      for (let attempt = 0; attempt < 3; attempt += 1) {{
+        try {{
+          const raw = fs.readFileSync(statePath, 'utf8');
+          const parsed = JSON.parse(raw);
+          if (parsed && typeof parsed === 'object' && !Array.isArray(parsed)) {{
+            return parsed;
+          }}
+          return null;
+        }} catch {{}}
+      }}
+      return null;
     }}
 
     function readStateFromDisk() {{
       try {{
         const p = path.join(getPluginRoot(), 'state.json');
-        const parsed = JSON.parse(fs.readFileSync(p, 'utf8'));
-        if (!parsed || typeof parsed !== 'object') return null;
-        const geminiStyle = parsed.geminiStyle === 'gemini' ? 'gemini' : 'codex';
+        const parsed = readRawStateJsonRetry(p);
+        if (!parsed) return null;
+        const hasNoticeFlag = typeof parsed.legacyStyleNoticeDismissed === 'boolean';
+        let geminiStyle;
+        let legacyStyleNoticeDismissed;
+        if (!hasNoticeFlag) {{
+          geminiStyle = parsed.geminiStyle === 'gemini' ? 'gemini' : 'codex';
+          legacyStyleNoticeDismissed = geminiStyle === 'gemini';
+        }} else {{
+          geminiStyle = parsed.geminiStyle === 'codex' ? 'codex' : 'gemini';
+          legacyStyleNoticeDismissed = geminiStyle === 'gemini' ? true : Boolean(parsed.legacyStyleNoticeDismissed);
+        }}
         const geminiThumb = (parsed.geminiThumb === 'armillary-evo' || parsed.geminiThumb === 'astrolabe-evo') ? parsed.geminiThumb : 'bridge-evo';
         const motion = (parsed.motion === 'fast' || parsed.motion === 'quick') ? parsed.motion : 'full';
         const ticks = (parsed.ticks === 'dim' || parsed.ticks === 'hidden') ? parsed.ticks : 'highlight';
@@ -858,6 +926,7 @@ pub fn build_ide_extension_patch(
           version: parsed.version || '{pkg_ver}',
           loaderVersion: parsed.loaderVersion || {ver},
           geminiStyle,
+          legacyStyleNoticeDismissed,
           geminiThumb,
           motion,
           ticks,
@@ -883,7 +952,7 @@ pub fn build_ide_extension_patch(
     let lastIdeStateFp = '';
     function pushIdeStateChanged(st) {{
       const s = st || readStateSafe();
-      const fp = JSON.stringify({{ gs: s.geminiStyle, gt: s.geminiThumb, m: s.motion, t: s.ticks, a: s.autoUpdate, r: s.mirrorPrefix, l: s.lastCheckAt, p: s.pendingUpdateVersion, v: s.version }});
+      const fp = JSON.stringify({{ gs: s.geminiStyle, ns: Boolean(s.legacyStyleNoticeDismissed), gt: s.geminiThumb, m: s.motion, t: s.ticks, a: s.autoUpdate, r: s.mirrorPrefix, l: s.lastCheckAt, p: s.pendingUpdateVersion, v: s.version }});
       if (fp === lastIdeStateFp) return;
       lastIdeStateFp = fp;
       const chunk = 'event: state-changed\ndata: ' + JSON.stringify(s) + '\n\n';
@@ -901,14 +970,24 @@ pub fn build_ide_extension_patch(
         const statePath = path.join(getPluginRoot(), 'state.json');
         const dir = path.dirname(statePath);
         if (!fs.existsSync(dir)) fs.mkdirSync(dir, {{ recursive: true }});
-        let rawObj = {{}};
-        try {{
-          rawObj = JSON.parse(fs.readFileSync(statePath, 'utf8'));
-        }} catch {{
+        let rawObj = null;
+        if (fs.existsSync(statePath)) {{
+          rawObj = readRawStateJsonRetry(statePath);
+          if (!rawObj) {{
+            console.error('[CodexSlider IDE] writeStatePatchSafe skipped: transient read failure on existing state.json');
+            return readStateSafe();
+          }}
+          if (typeof rawObj.legacyStyleNoticeDismissed !== 'boolean') {{
+            const legacyStyle = rawObj.geminiStyle === 'gemini' ? 'gemini' : 'codex';
+            rawObj.geminiStyle = legacyStyle;
+            rawObj.legacyStyleNoticeDismissed = legacyStyle === 'gemini';
+          }}
+        }} else {{
           rawObj = {{
             version: '{pkg_ver}',
             loaderVersion: {ver},
-            geminiStyle: 'codex',
+            geminiStyle: 'gemini',
+            legacyStyleNoticeDismissed: true,
             geminiThumb: 'bridge-evo',
             motion: 'full',
             ticks: 'highlight',
@@ -922,13 +1001,20 @@ pub fn build_ide_extension_patch(
         }}
         if (cfg && typeof cfg === 'object') {{
           if (cfg.resetAppearance) {{
-            rawObj.geminiStyle = 'codex';
+            rawObj.geminiStyle = 'gemini';
+            rawObj.legacyStyleNoticeDismissed = true;
             rawObj.geminiThumb = 'bridge-evo';
             rawObj.motion = 'full';
             rawObj.ticks = 'highlight';
           }}
           if (cfg.geminiStyle === 'codex' || cfg.geminiStyle === 'gemini') {{
             rawObj.geminiStyle = cfg.geminiStyle;
+            if (cfg.geminiStyle === 'gemini') {{
+              rawObj.legacyStyleNoticeDismissed = true;
+            }}
+          }}
+          if (typeof cfg.legacyStyleNoticeDismissed === 'boolean') {{
+            rawObj.legacyStyleNoticeDismissed = rawObj.geminiStyle === 'gemini' ? true : cfg.legacyStyleNoticeDismissed;
           }}
           if (cfg.geminiThumb === 'bridge-evo' || cfg.geminiThumb === 'armillary-evo' || cfg.geminiThumb === 'astrolabe-evo') {{
             rawObj.geminiThumb = cfg.geminiThumb;
@@ -952,7 +1038,7 @@ pub fn build_ide_extension_patch(
           }}
         }}
         const nextText = JSON.stringify(rawObj, null, 2) + '\n';
-        const tmpPath = statePath + '.tmp';
+        const tmpPath = statePath + '.' + process.pid + '.' + Date.now() + '.' + Math.random().toString(36).slice(2, 8) + '.tmp';
         fs.writeFileSync(tmpPath, nextText, 'utf8');
         try {{
           fs.renameSync(tmpPath, statePath);

@@ -191,46 +191,51 @@ fn run_cli(args: &[String]) -> i32 {
             if res.ok { 0 } else { 1 }
         }
         "config" => {
-            let mut st = state::load_state();
-            if has_flag(args, "--reset-appearance") {
-                st.gemini_style = state::default_gemini_style();
-                st.gemini_thumb = state::default_gemini_thumb();
-                st.motion = state::default_motion();
-                st.ticks = state::default_ticks();
-            }
-            if let Some(gs) = arg_value(args, "--gemini-style") {
-                st.gemini_style = state::normalize_gemini_style(&gs).to_string();
-            }
-            if let Some(gt) = arg_value(args, "--gemini-thumb") {
-                st.gemini_thumb = state::normalize_gemini_thumb(&gt).to_string();
-            }
-            if let Some(m) = arg_value(args, "--motion") {
-                st.motion = state::normalize_motion(&m).to_string();
-            }
-            if let Some(t) = arg_value(args, "--ticks") {
-                st.ticks = state::normalize_ticks(&t).to_string();
-            }
-            if let Some(val) = arg_value(args, "--auto-update") {
-                st.auto_update = matches!(val.to_ascii_lowercase().as_str(), "true" | "1" | "yes");
-            }
-            if let Some(hours_raw) = arg_value(args, "--check-interval-hours") {
-                if let Ok(h) = hours_raw.trim().parse::<u64>() {
-                    if h > 0 {
-                        st.check_interval_hours = h;
+            let saved = state::update_state(|st| {
+                if has_flag(args, "--reset-appearance") {
+                    st.gemini_style = state::default_gemini_style();
+                    st.legacy_style_notice_dismissed = true;
+                    st.gemini_thumb = state::default_gemini_thumb();
+                    st.motion = state::default_motion();
+                    st.ticks = state::default_ticks();
+                }
+                if let Some(gs) = arg_value(args, "--gemini-style") {
+                    st.gemini_style = state::normalize_gemini_style(&gs).to_string();
+                }
+                if let Some(gt) = arg_value(args, "--gemini-thumb") {
+                    st.gemini_thumb = state::normalize_gemini_thumb(&gt).to_string();
+                }
+                if let Some(m) = arg_value(args, "--motion") {
+                    st.motion = state::normalize_motion(&m).to_string();
+                }
+                if let Some(t) = arg_value(args, "--ticks") {
+                    st.ticks = state::normalize_ticks(&t).to_string();
+                }
+                if let Some(val) = arg_value(args, "--auto-update") {
+                    st.auto_update = matches!(val.to_ascii_lowercase().as_str(), "true" | "1" | "yes");
+                }
+                if let Some(hours_raw) = arg_value(args, "--check-interval-hours") {
+                    if let Ok(h) = hours_raw.trim().parse::<u64>() {
+                        if h > 0 {
+                            st.check_interval_hours = h;
+                        }
                     }
                 }
-            }
-            if let Some(mirror) = arg_value(args, "--mirror") {
-                st.mirror_prefix = mirror.trim().to_string();
-            }
-            if let Err(e) = state::save_state(&st) {
-                if json_mode {
-                    println!("{}", serde_json::json!({ "ok": false, "error": e }));
-                } else {
-                    eprintln!("保存配置失败: {e}");
+                if let Some(mirror) = arg_value(args, "--mirror") {
+                    st.mirror_prefix = mirror.trim().to_string();
                 }
-                return 1;
-            }
+            });
+            let st = match saved {
+                Ok(v) => v,
+                Err(e) => {
+                    if json_mode {
+                        println!("{}", serde_json::json!({ "ok": false, "error": e }));
+                    } else {
+                        eprintln!("保存配置失败: {e}");
+                    }
+                    return 1;
+                }
+            };
             if json_mode {
                 println!("{}", serde_json::to_string(&st).unwrap_or_default());
             } else {

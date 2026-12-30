@@ -288,12 +288,19 @@ pub fn handle_client_stream(mut stream: TcpStream, cfg: Arc<SidecarConfig>) {
             match state::update_state(|st| {
                 if parsed.get("reset").and_then(|v| v.as_bool()) == Some(true) {
                     st.gemini_style = state::default_gemini_style();
+                    st.legacy_style_notice_dismissed = true;
                     st.gemini_thumb = state::default_gemini_thumb();
                     st.motion = state::default_motion();
                     st.ticks = state::default_ticks();
                 } else {
                     if let Some(gs) = parsed.get("geminiStyle").and_then(|v| v.as_str()) {
                         st.gemini_style = state::normalize_gemini_style(gs).to_string();
+                    }
+                    if let Some(dismissed) = parsed
+                        .get("legacyStyleNoticeDismissed")
+                        .and_then(|v| v.as_bool())
+                    {
+                        st.legacy_style_notice_dismissed = dismissed;
                     }
                     if let Some(gt) = parsed.get("geminiThumb").and_then(|v| v.as_str()) {
                         st.gemini_thumb = state::normalize_gemini_thumb(gt).to_string();

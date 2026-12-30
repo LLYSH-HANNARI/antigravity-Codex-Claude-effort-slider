@@ -1278,7 +1278,8 @@
 
       let state = {
         version: "1.6.1",
-        geminiStyle: "codex",
+        geminiStyle: "gemini",
+        legacyStyleNoticeDismissed: true,
         geminiThumb: "bridge-evo",
         motion: "full",
         ticks: "highlight",
@@ -1476,7 +1477,8 @@
         if (!payload.reset) {
           Object.assign(state, payload);
         } else {
-          state.geminiStyle = "codex";
+          state.geminiStyle = "gemini";
+          state.legacyStyleNoticeDismissed = true;
           state.geminiThumb = "bridge-evo";
           state.motion = "full";
           state.ticks = "highlight";

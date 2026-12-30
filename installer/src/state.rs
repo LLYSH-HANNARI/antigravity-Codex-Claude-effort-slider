@@ -1,6 +1,7 @@
 //! 运行时状态持久化模块：管理 <plugin_root>/state.json 的读取、默认初始化与原子写入。
 
 use serde::{Deserialize, Serialize};
+use std::collections::BTreeMap;
 use std::fs;
 use std::path::Path;
 use std::sync::atomic::{AtomicU64, Ordering};
@@ -17,8 +18,8 @@ fn state_io_lock() -> &'static Mutex<()> {
     STATE_IO_LOCK.get_or_init(|| Mutex::new(()))
 }
 
-/// 当前动态引导器协议版本（v6：Desktop 全 webContents/子帧广播、Preload 共享 IPC 分发器与瞬态读盘保护）
-pub const LOADER_VERSION: u32 = 6;
+/// 当前动态引导器协议版本（v7：全新默认星穹样式 + 老用户一次性样式提醒跨端状态同步）
+pub const LOADER_VERSION: u32 = 7;
 
 /// 当前二进制内置打包的客户端版本号
 pub const BUNDLED_VERSION: &str = env!("CARGO_PKG_VERSION");
@@ -27,7 +28,11 @@ pub const BUNDLED_VERSION: &str = env!("CARGO_PKG_VERSION");
 pub const DEFAULT_CHECK_INTERVAL_HOURS: u64 = 12;
 
 pub fn default_gemini_style() -> String {
-    "codex".to_string()
+    "gemini".to_string()
+}
+
+pub fn default_legacy_style_notice_dismissed() -> bool {
+    true
 }
 
 pub fn default_gemini_thumb() -> String {
@@ -46,11 +51,11 @@ pub fn default_check_interval_hours() -> u64 {
     DEFAULT_CHECK_INTERVAL_HOURS
 }
 
-/// 归一化 Gemini 滑条风格（"codex" | "gemini"）
+/// 归一化 Gemini 滑条风格（"gemini" | "codex"）
 pub fn normalize_gemini_style(raw: &str) -> &'static str {
     match raw.trim() {
-        "gemini" => "gemini",
-        _ => "codex",
+        "codex" => "codex",
+        _ => "gemini",
     }
 }
 
@@ -82,16 +87,19 @@ pub fn normalize_ticks(raw: &str) -> &'static str {
 }
 
 /// 插件运行状态与用户更新配置（同时作为 Sidecar 与 Desktop/IDE 外观设置的单一事实源）
-#[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
 #[serde(rename_all = "camelCase")]
 pub struct PluginState {
     /// 当前本地已安装的 client.js 版本号
     pub version: String,
     /// 当前本地引导器协议版本
     pub loader_version: u32,
-    /// Gemini 滑条风格："codex"（默认经典样式）| "gemini"（星穹样式）
+    /// Gemini 滑条风格："gemini"（默认星穹样式）| "codex"（经典 Codex 样式）
     #[serde(default = "default_gemini_style")]
     pub gemini_style: String,
+    /// 老用户「星穹」新样式一次性提醒是否已关闭（全新安装默认 true；旧版升级仍用 codex 时迁移为 false）
+    #[serde(default = "default_legacy_style_notice_dismissed")]
+    pub legacy_style_notice_dismissed: bool,
     /// 星穹按钮样式："bridge-evo"（默认）| "armillary-evo" | "astrolabe-evo"
     #[serde(default = "default_gemini_thumb")]
     pub gemini_thumb: String,
@@ -122,6 +130,9 @@ pub struct PluginState {
     /// 上一次由 SessionStart 钩子触发自动修复时的未修补文件指纹，用于去重避免重复弹出内联卡片
     #[serde(default)]
     pub last_repaired_fingerprint: Option<String>,
+    /// 未知扩展字段透传表：防止未来低版本二进制读改写 state.json 时意外剥离高版本新增字段
+    #[serde(flatten)]
+    pub extra: BTreeMap<String, serde_json::Value>,
 }
 
 impl Default for PluginState {
@@ -130,6 +141,7 @@ impl Default for PluginState {
             version: BUNDLED_VERSION.to_string(),
             loader_version: LOADER_VERSION,
             gemini_style: default_gemini_style(),
+            legacy_style_notice_dismissed: default_legacy_style_notice_dismissed(),
             gemini_thumb: default_gemini_thumb(),
             motion: default_motion(),
             ticks: default_ticks(),
@@ -141,6 +153,7 @@ impl Default for PluginState {
             pending_update_notes: None,
             pending_loader_upgrade: false,
             last_repaired_fingerprint: None,
+            extra: BTreeMap::new(),
         }
     }
 }
@@ -148,6 +161,9 @@ impl Default for PluginState {
 /// 对加载后的状态字段进行合法性归一化
 pub fn normalize_state(mut st: PluginState) -> PluginState {
     st.gemini_style = normalize_gemini_style(&st.gemini_style).to_string();
+    if st.gemini_style == "gemini" {
+        st.legacy_style_notice_dismissed = true;
+    }
     st.gemini_thumb = normalize_gemini_thumb(&st.gemini_thumb).to_string();
     st.motion = normalize_motion(&st.motion).to_string();
     st.ticks = normalize_ticks(&st.ticks).to_string();
@@ -155,6 +171,41 @@ pub fn normalize_state(mut st: PluginState) -> PluginState {
         st.check_interval_hours = DEFAULT_CHECK_INTERVAL_HOURS;
     }
     st
+}
+
+/// 解析已落盘的 state.json 字符串并自动完成老用户状态迁移：
+/// - 缺失 legacyStyleNoticeDismissed 视为旧版本存量 state.json：
+///   - 原为 gemini 的老用户保持 gemini 且不提醒（dismissed = true）；
+///   - 原为 codex 或更早未记录 geminiStyle 的老用户保留 codex，并标记待提醒一次（dismissed = false）。
+pub fn parse_state_json(raw: &str) -> PluginState {
+    let Ok(val) = serde_json::from_str::<serde_json::Value>(raw) else {
+        return PluginState::default();
+    };
+    let Some(obj) = val.as_object() else {
+        return PluginState::default();
+    };
+    let has_notice_flag = obj
+        .get("legacyStyleNoticeDismissed")
+        .and_then(|v| v.as_bool())
+        .is_some();
+    let was_explicit_gemini = obj
+        .get("geminiStyle")
+        .and_then(|v| v.as_str())
+        .map(str::trim)
+        == Some("gemini");
+
+    let mut parsed = serde_json::from_value::<PluginState>(val).unwrap_or_default();
+    if !has_notice_flag {
+        if was_explicit_gemini {
+            parsed.gemini_style = "gemini".to_string();
+            parsed.legacy_style_notice_dismissed = true;
+        } else {
+            // 保护老用户原有经典样式不被静默覆盖，并开启一次性发现提醒
+            parsed.gemini_style = "codex".to_string();
+            parsed.legacy_style_notice_dismissed = false;
+        }
+    }
+    normalize_state(parsed)
 }
 
 /// 获取当前 Unix 秒级时间戳
@@ -169,8 +220,7 @@ fn load_state_from_unlocked(path: &Path) -> PluginState {
     let Ok(raw) = fs::read_to_string(path) else {
         return PluginState::default();
     };
-    let parsed = serde_json::from_str::<PluginState>(&raw).unwrap_or_default();
-    normalize_state(parsed)
+    parse_state_json(&raw)
 }
 
 #[cfg(windows)]
