@@ -31,4 +31,14 @@ __pycache__/
 # 本地动态代码行号索引
 .code-index/
 
+# 本地 Agent 协作指南、契约与静态检查工具（仅本地开发使用，不入库）
+AGENTS.md
+contracts/
+types/
+scripts/code-index.mjs
+scripts/check-invariants.mjs
+test/code-index.test.mjs
+test/invariants.test.mjs
+
 thymos-dual-g
+katoptron

@@ -1122,3 +1122,126 @@ fn test_fresh_install_vs_legacy_upgrade_notice_lifecycle() {
 
     let _ = fs::remove_dir_all(&tmp);
 }
+
+#[test]
+fn test_shared_invariants_contract_and_loader_version_gate() {
+    use sha2::{Digest, Sha256};
+
+    // 自包含契约常量（零外部文件依赖，确保干净 Git 克隆 / CI 100% 编译通过）
+    const EXPECTED_LOADER_VERSION: u32 = 7;
+    const EXPECTED_LOADER_TEMPLATE_SHA256: &str =
+        "39bbdb65bd3df5150f44d88ddc245cd24df34437b97296b69dcaa4308da2a67a";
+
+    // 1. 校验 Rust state.rs 外观配置白名单与默认值自洽
+    let check_enum = |key: &str,
+                      expected_default: &str,
+                      allowed: &[&str],
+                      default_actual: String,
+                      normalize_fn: fn(&str) -> &'static str| {
+        assert_eq!(
+            default_actual, expected_default,
+            "state.rs 默认值与自包含契约 {key}.default 不一致"
+        );
+        for &v in allowed {
+            assert_eq!(
+                normalize_fn(v),
+                v,
+                "state.rs normalize_{key} 未放行契约白名单值 {v}"
+            );
+        }
+        assert_eq!(
+            normalize_fn("__invalid_contract_probe__"),
+            expected_default,
+            "state.rs normalize_{key} 对非法值必须回退契约默认值 {expected_default}"
+        );
+    };
+
+    check_enum(
+        "geminiStyle",
+        "gemini",
+        &["codex", "gemini"],
+        state::default_gemini_style(),
+        state::normalize_gemini_style,
+    );
+    check_enum(
+        "geminiThumb",
+        "bridge-evo",
+        &["bridge-evo", "armillary-evo", "astrolabe-evo"],
+        state::default_gemini_thumb(),
+        state::normalize_gemini_thumb,
+    );
+    check_enum(
+        "motion",
+        "full",
+        &["full", "fast", "quick"],
+        state::default_motion(),
+        state::normalize_motion,
+    );
+    check_enum(
+        "ticks",
+        "highlight",
+        &["highlight", "dim", "hidden"],
+        state::default_ticks(),
+        state::normalize_ticks,
+    );
+
+    // 2. 校验 LOADER_VERSION 与 Desktop/IDE 三份模板指纹锁（改动模板必须同步递增 LOADER_VERSION 并更新指纹）
+    assert_eq!(
+        state::LOADER_VERSION,
+        EXPECTED_LOADER_VERSION,
+        "installer/src/state.rs::LOADER_VERSION 与测试指纹锁 EXPECTED_LOADER_VERSION 不一致"
+    );
+
+    let desktop_main =
+        loader::build_desktop_main_patch(Path::new("/__contract_root__"), "__contract_client__");
+    let desktop_preload = loader::build_desktop_preload_patch();
+    let ide_ext = loader::build_ide_extension_patch(
+        Path::new("/__contract_root__"),
+        "__contract_client__",
+        "__ns__",
+    );
+
+    let ver_marker = format!("__AG_LOADER_VERSION={}__", state::LOADER_VERSION);
+    let normalize_tpl = |s: &str| {
+        s.replace("\r\n", "\n")
+            .replace(&ver_marker, "__AG_LOADER_VERSION=__CONTRACT_VER____")
+    };
+    let combined = format!(
+        "===DESKTOP_MAIN===\n{}\n===DESKTOP_PRELOAD===\n{}\n===IDE_EXT===\n{}\n",
+        normalize_tpl(&desktop_main),
+        normalize_tpl(&desktop_preload),
+        normalize_tpl(&ide_ext),
+    );
+    let actual_sha = hex::encode(Sha256::digest(combined.as_bytes()));
+
+    assert_eq!(
+        actual_sha, EXPECTED_LOADER_TEMPLATE_SHA256,
+        "Desktop/IDE Loader 模板内容已变化！请递增 installer/src/state.rs::LOADER_VERSION，并同步更新 tests.rs 中的 EXPECTED_LOADER_VERSION 与 EXPECTED_LOADER_TEMPLATE_SHA256（当前实际指纹：{actual_sha}）"
+    );
+
+    // 3. 本地开发可选联动：若工作区存在未入库的 contracts/invariants.json，则顺带校验与 Rust 常量同步
+    let local_contract_path = Path::new(env!("CARGO_MANIFEST_DIR"))
+        .join("..")
+        .join("contracts")
+        .join("invariants.json");
+    if local_contract_path.exists() {
+        let raw = fs::read_to_string(&local_contract_path)
+            .expect("读取本地 contracts/invariants.json 失败");
+        let contract: serde_json::Value =
+            serde_json::from_str(&raw).expect("本地 contracts/invariants.json 必须是合法 JSON");
+        let local_ver = contract["loaderProtocol"]["expectedLoaderVersion"]
+            .as_u64()
+            .expect("missing loaderProtocol.expectedLoaderVersion") as u32;
+        let local_sha = contract["loaderProtocol"]["templateSha256"]
+            .as_str()
+            .expect("missing loaderProtocol.templateSha256");
+        assert_eq!(
+            local_ver, EXPECTED_LOADER_VERSION,
+            "本地 contracts/invariants.json expectedLoaderVersion 与 Rust 常量不一致"
+        );
+        assert_eq!(
+            local_sha, EXPECTED_LOADER_TEMPLATE_SHA256,
+            "本地 contracts/invariants.json templateSha256 与 Rust 指纹锁不一致"
+        );
+    }
+}
